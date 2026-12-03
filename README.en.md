@@ -54,7 +54,10 @@ Choose a skill by model and output format, then describe the result you want.
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
 | FLUX 3 | [Image](flux-3-image-icodeeasy/SKILL.md) · [Image Klein](flux-3-image-klein-icodeeasy/SKILL.md) |
-| NovelAI V5 / V4.5 (Full / Curated) | [novelai-icodeeasy](novelai-icodeeasy/SKILL.md) |
+| NovelAI V5 Full | [novelai-v5-full-icodeeasy](novelai-v5-full-icodeeasy/SKILL.md) |
+| NovelAI V5 Curated | [novelai-v5-curated-icodeeasy](novelai-v5-curated-icodeeasy/SKILL.md) |
+| NovelAI V4.5 Full | [novelai-v4-5-full-icodeeasy](novelai-v4-5-full-icodeeasy/SKILL.md) |
+| NovelAI V4.5 Curated | [novelai-v4-5-curated-icodeeasy](novelai-v4-5-curated-icodeeasy/SKILL.md) |
 
 Try `$image26-sunburst-icodeeasy create a coffee cup product photo` or `$image26-gif-flare-icodeeasy create a looping GIF of a swaying lantern`. The skills wait for completion, download the result, and display it. Include a reference image when requesting a static edit.
 
@@ -75,7 +78,7 @@ Install or update all image and GIF skills and their shared scripts. The command
                    "$update_dir"/skills-main/image*-icodeeasy \
                    "$update_dir"/skills-main/seedream*-icodeeasy \
                    "$update_dir"/skills-main/flux*-icodeeasy \
-                   "$update_dir"/skills-main/novelai-icodeeasy; do
+                   "$update_dir"/skills-main/novelai-v*-icodeeasy; do
     skill_name=${skill_dir##*/}
     mkdir -p "$skills_dir/$skill_name" &&
     cp -R "$skill_dir/." "$skills_dir/$skill_name/" || exit 1
@@ -83,7 +86,7 @@ Install or update all image and GIF skills and their shared scripts. The command
 )
 ```
 
-After updating an older installation, you can remove just the `SKILL.md` files from `image25-icodeeasy`, `image26-icodeeasy`, `image26-gif-icodeeasy`, `seedream-icodeeasy`, and `flux-icodeeasy` under your selected installation directory. You can keep any other files in those directories. Restart your client to refresh the skill list.
+After updating an older installation, you can remove just the `SKILL.md` files from `image25-icodeeasy`, `image26-icodeeasy`, `image26-gif-icodeeasy`, `seedream-icodeeasy`, `flux-icodeeasy`, and `novelai-icodeeasy` under your selected installation directory. You can keep any other files in those directories. Restart your client to refresh the skill list.
 
 Configure the API key, then invoke the desired skill in a new chat.
 
@@ -92,6 +95,8 @@ export OPENAI_API_KEY="<your-api-key>"
 ```
 
 Authentication also supports `ANTHROPIC_AUTH_TOKEN`. Generated images and downloads belong in the project’s `out/images/`. Treat long-lived result URLs as sensitive.
+
+For the NovelAI skills, set `ICODEEASY_API_KEY` to your iCodeEasy API key.
 
 The general [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) skill defaults to Image 2 when you leave the model unspecified. If you ask for Image 2.5 or 2.6 without naming a variant, it uses Flare for that version.
 

@@ -54,7 +54,10 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
 | FLUX 3 | [Image](flux-3-image-icodeeasy/SKILL.md) · [Image Klein](flux-3-image-klein-icodeeasy/SKILL.md) |
-| NovelAI V5 / V4.5（Full / Curated） | [novelai-icodeeasy](novelai-icodeeasy/SKILL.md) |
+| NovelAI V5 Full | [novelai-v5-full-icodeeasy](novelai-v5-full-icodeeasy/SKILL.md) |
+| NovelAI V5 Curated | [novelai-v5-curated-icodeeasy](novelai-v5-curated-icodeeasy/SKILL.md) |
+| NovelAI V4.5 Full | [novelai-v4-5-full-icodeeasy](novelai-v4-5-full-icodeeasy/SKILL.md) |
+| NovelAI V4.5 Curated | [novelai-v4-5-curated-icodeeasy](novelai-v4-5-curated-icodeeasy/SKILL.md) |
 
 例如，使用 `$image26-sunburst-icodeeasy 生成一张咖啡杯产品图` 或 `$image26-gif-flare-icodeeasy 生成一盏轻轻摇晃的灯笼 GIF`。生成后会等待完成、下载并展示图片。静态图片编辑时附上参考图即可。
 
@@ -75,7 +78,7 @@ GIF 可以纯文生，也可以附参考图，帧数、帧间隔和尺寸由模�
                    "$update_dir"/skills-main/image*-icodeeasy \
                    "$update_dir"/skills-main/seedream*-icodeeasy \
                    "$update_dir"/skills-main/flux*-icodeeasy \
-                   "$update_dir"/skills-main/novelai-icodeeasy; do
+                   "$update_dir"/skills-main/novelai-v*-icodeeasy; do
     skill_name=${skill_dir##*/}
     mkdir -p "$skills_dir/$skill_name" &&
     cp -R "$skill_dir/." "$skills_dir/$skill_name/" || exit 1
@@ -83,7 +86,7 @@ GIF 可以纯文生，也可以附参考图，帧数、帧间隔和尺寸由模�
 )
 ```
 
-旧版安装更新后，可从所选安装目录删除 `image25-icodeeasy`、`image26-icodeeasy`、`image26-gif-icodeeasy`、`seedream-icodeeasy` 和 `flux-icodeeasy` 各目录中的 `SKILL.md`。目录里的其他文件可保留。重启客户端后，旧入口会从技能列表消失。
+旧版安装更新后，可从所选安装目录删除 `image25-icodeeasy`、`image26-icodeeasy`、`image26-gif-icodeeasy`、`seedream-icodeeasy`、`flux-icodeeasy` 和 `novelai-icodeeasy` 各目录中的 `SKILL.md`。目录里的其他文件可保留。重启客户端后，旧入口会从技能列表消失。
 
 配置 API Key 后，在新聊天中直接调用对应 skill。
 
@@ -92,6 +95,8 @@ export OPENAI_API_KEY="<your-api-key>"
 ```
 
 认证也兼容 `ANTHROPIC_AUTH_TOKEN`。图片与下载输出放在项目的 `out/images/`。图片结果链接长期有效，按敏感信息处理。
+
+NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_KEY`。
 
 [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) 是通用生图入口，未指定模型时使用 Image 2。指定 Image 2.5 或 2.6 而未指定变体时，默认使用对应版本的 Flare。
 

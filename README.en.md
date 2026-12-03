@@ -155,3 +155,40 @@ export ICODEEASY_API_KEY="<your-api-key>"
 Try `$hunyuan-3d-3-1-icodeeasy create a low-poly ceramic cup as a GLB` or `$seedance-2-5-flash-icodeeasy create a six-second video of morning mist on a lake`. Creating a task incurs charges. Use `--confirm-paid` after the user authorizes the call. Use `--dry-run` to inspect a request or `quote` to check the current price of a 3D request.
 
 If polling or downloading is interrupted, keep the task ID and recover the same task. Completed videos are also available in the API key owner's [usage details](https://icodeeasy.ai/dashboard/logs/).
+
+### Music generation and text-to-speech
+
+| Model | Skill |
+| --- | --- |
+| Suno V6 | [suno-v6-icodeeasy](suno-v6-icodeeasy/SKILL.md) |
+| Suno V6 Wild | [suno-v6-wild-icodeeasy](suno-v6-wild-icodeeasy/SKILL.md) |
+| Suno V6 Mini | [suno-v6-mini-icodeeasy](suno-v6-mini-icodeeasy/SKILL.md) |
+| Qwen3 TTS Flash | [qwen3-tts-flash-icodeeasy](qwen3-tts-flash-icodeeasy/SKILL.md) |
+| CosyVoice v3 Flash | [cosyvoice-v3-flash-icodeeasy](cosyvoice-v3-flash-icodeeasy/SKILL.md) |
+| MiniMax Speech 2.8 HD | [speech-2-8-hd-icodeeasy](speech-2-8-hd-icodeeasy/SKILL.md) |
+
+Install or update all six skills.
+
+```bash
+(
+  skills_dir="${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}"
+  update_dir=$(mktemp -d) || exit 1
+  trap 'rm -rf "$update_dir"' EXIT
+  set -- suno-v6-icodeeasy suno-v6-wild-icodeeasy suno-v6-mini-icodeeasy \
+         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy
+  curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
+  tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
+  for skill_name do
+    test -f "$update_dir/skills-main/$skill_name/SKILL.md" || exit 1
+  done
+  for skill_name do
+    mkdir -p "$skills_dir/$skill_name" &&
+    cp -R "$update_dir/skills-main/$skill_name/." "$skills_dir/$skill_name/" || exit 1
+  done
+)
+```
+
+All six skills use `ICODEEASY_API_KEY` and save audio to the project's `out/audio/` by default.
+
+- Try `$suno-v6-icodeeasy generate a mellow instrumental jazz track`. If interrupted, use the original task ID to resume polling and download the tracks.
+- Try `$qwen3-tts-flash-icodeeasy read this script in the Cherry voice`. Check the model's skill for its supported voices and audio formats.

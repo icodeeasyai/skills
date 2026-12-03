@@ -155,3 +155,40 @@ export ICODEEASY_API_KEY="<your-api-key>"
 例如 `$hunyuan-3d-3-1-icodeeasy 生成一个低模陶杯并保存为 GLB`，或 `$seedance-2-5-flash-icodeeasy 生成一段 6 秒的湖面晨雾视频`。实际创建任务会产生付费调用，获得授权后使用 `--confirm-paid`。可以先用 `--dry-run` 检查请求，3D 任务还可以用 `quote` 查询当前报价。
 
 等待或下载中断时，保存任务 ID 并查询、下载同一任务。成功的视频也可以从 API Key 所属账号的[日志明细](https://icodeeasy.ai/dashboard/logs/)找回。
+
+### 音乐生成与语音合成
+
+| 模型 | Skill |
+| --- | --- |
+| Suno V6 | [suno-v6-icodeeasy](suno-v6-icodeeasy/SKILL.md) |
+| Suno V6 Wild | [suno-v6-wild-icodeeasy](suno-v6-wild-icodeeasy/SKILL.md) |
+| Suno V6 Mini | [suno-v6-mini-icodeeasy](suno-v6-mini-icodeeasy/SKILL.md) |
+| Qwen3 TTS Flash | [qwen3-tts-flash-icodeeasy](qwen3-tts-flash-icodeeasy/SKILL.md) |
+| CosyVoice v3 Flash | [cosyvoice-v3-flash-icodeeasy](cosyvoice-v3-flash-icodeeasy/SKILL.md) |
+| MiniMax Speech 2.8 HD | [speech-2-8-hd-icodeeasy](speech-2-8-hd-icodeeasy/SKILL.md) |
+
+安装或更新这六个 Skill。
+
+```bash
+(
+  skills_dir="${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}"
+  update_dir=$(mktemp -d) || exit 1
+  trap 'rm -rf "$update_dir"' EXIT
+  set -- suno-v6-icodeeasy suno-v6-wild-icodeeasy suno-v6-mini-icodeeasy \
+         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy
+  curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
+  tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
+  for skill_name do
+    test -f "$update_dir/skills-main/$skill_name/SKILL.md" || exit 1
+  done
+  for skill_name do
+    mkdir -p "$skills_dir/$skill_name" &&
+    cp -R "$update_dir/skills-main/$skill_name/." "$skills_dir/$skill_name/" || exit 1
+  done
+)
+```
+
+六个 Skill 都使用 `ICODEEASY_API_KEY`，音频默认保存到项目的 `out/audio/`。
+
+- 用 `$suno-v6-icodeeasy 生成一首没有人声的轻爵士` 提交音乐任务。中断后可以用原任务 ID 继续查询和下载。
+- 用 `$qwen3-tts-flash-icodeeasy 用 Cherry 朗读这段文案` 合成语音。各模型支持的音色和格式见对应 Skill。

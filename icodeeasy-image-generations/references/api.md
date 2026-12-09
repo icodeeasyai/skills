@@ -17,13 +17,13 @@
 
 ## GPT Image 2.x Original
 
-| 模型 | `--model` |
-| --- | --- |
-| Image 2 Original | `gpt-image-2-original` |
-| Image 2.5 Flare Original | `gpt-image-2.5-flare-original` |
-| Image 2.5 Sunburst Original | `gpt-image-2.5-sunburst-original` |
-| Image 2.6 Flare Original | `gpt-image-2.6-flare-original` |
-| Image 2.6 Sunburst Original | `gpt-image-2.6-sunburst-original` |
+| 模型 | `--model` | 静态图 skill |
+| --- | --- | --- |
+| Image 2 Original | `gpt-image-2-original` | [$image2-original-icodeeasy](../../image2-original-icodeeasy/SKILL.md) |
+| Image 2.5 Flare Original | `gpt-image-2.5-flare-original` | [$image25-flare-original-icodeeasy](../../image25-flare-original-icodeeasy/SKILL.md) |
+| Image 2.5 Sunburst Original | `gpt-image-2.5-sunburst-original` | [$image25-sunburst-original-icodeeasy](../../image25-sunburst-original-icodeeasy/SKILL.md) |
+| Image 2.6 Flare Original | `gpt-image-2.6-flare-original` | [$image26-flare-original-icodeeasy](../../image26-flare-original-icodeeasy/SKILL.md) |
+| Image 2.6 Sunburst Original | `gpt-image-2.6-sunburst-original` | [$image26-sunburst-original-icodeeasy](../../image26-sunburst-original-icodeeasy/SKILL.md) |
 
 每次请求生成一个结果，按实际用量结算。静态图用 `generate_image.py`，文生图用 `generate`，参考图编辑用 `edit`。最多八张 PNG、JPEG 或 WebP 参考图，使用 `--image-file` 或 `--image-url` 添加。
 

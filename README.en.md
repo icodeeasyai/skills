@@ -50,7 +50,10 @@ Choose a skill by model and output format, then describe the result you want.
 | Image 2.5 static images | [Flare](image25-flare-icodeeasy/SKILL.md) · [Sunburst](image25-sunburst-icodeeasy/SKILL.md) |
 | Image 2.6 static images | [Flare](image26-flare-icodeeasy/SKILL.md) · [Sunburst](image26-sunburst-icodeeasy/SKILL.md) |
 | Image 2.6 GIF | [Flare](image26-gif-flare-icodeeasy/SKILL.md) · [Sunburst](image26-gif-sunburst-icodeeasy/SKILL.md) |
-| GPT Image 2.x Original | [Image 2, 2.5 Flare / Sunburst, 2.6 Flare / Sunburst](icodeeasy-image-generations/references/api.md#gpt-image-2x-original) |
+| Image 2 Original | [image2-original-icodeeasy](image2-original-icodeeasy/SKILL.md) |
+| Image 2.5 Original static images | [Flare](image25-flare-original-icodeeasy/SKILL.md) · [Sunburst](image25-sunburst-original-icodeeasy/SKILL.md) |
+| Image 2.6 Original static images | [Flare](image26-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-sunburst-original-icodeeasy/SKILL.md) |
+| Image 2.6 Original GIF | [Flare](image26-gif-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-gif-sunburst-original-icodeeasy/SKILL.md) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
@@ -66,7 +69,7 @@ For the existing Image 2.6 variants, each successful PNG costs ¥0.0833 at 1K, �
 
 The existing 2.6 text-only GIF endpoints use Ext at a standard price of ¥0.0833 per successful result. GIFs with references use Original and are billed by actual usage. The model sets frame count, timing, and dimensions.
 
-Use `$icodeeasy-image-generations create a harbor watercolor with GPT Image 2.6 Sunburst Original` to select Original explicitly. All five Original models support PNG. Both 2.6 Original models also support GIF. Original is billed by actual usage.
+Use `$image26-sunburst-original-icodeeasy create a harbor watercolor` for an Original PNG or `$image26-gif-flare-original-icodeeasy create a looping GIF of a swaying lantern` for an Original GIF. All five Original models are billed by actual usage.
 
 Install or update all image and GIF skills and their shared scripts. The command replaces existing files after a successful download and extraction.
 

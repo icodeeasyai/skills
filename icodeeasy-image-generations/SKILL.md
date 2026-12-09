@@ -20,7 +20,7 @@ description: Use when explicitly invoking $icodeeasy-image-generations, using th
 
 只说 Flare 或 Sunburst（也接受 `sunbrust` 的写法）时用 Image 2.6。指定 2.5 或 2.6 而未指定变体时用对应版本的 Flare。保留用户明确指定的版本、变体和输出格式。
 
-用户明确指定 Original 时选对应的 `-original` ID。五款 Original 支持 1K、2K、4K PNG 和最多八张 PNG、JPEG 或 WebP 参考图，按实际用量结算。两款 2.6 Original 还支持 GIF，用 GIF 脚本的 `generate` 命令添加提示词和可选参考图。参数和示例见 [Original API 参考](references/api.md#gpt-image-2x-original)。
+用户明确指定 Original 时选对应的独立 skill。使用本通用入口时显式传入对应的 `-original` ID。五款 Original 支持 1K、2K、4K PNG 和最多八张 PNG、JPEG 或 WebP 参考图，按实际用量结算。参数和示例见 [Original API 参考](references/api.md#gpt-image-2x-original)。
 
 现有 2.6 中，Flare 的 2K、4K PNG 和 Sunburst 的 1K、2K、4K PNG 使用 Ext。现有两款 2.6 的纯文生 GIF 使用 Ext，带参考图的 GIF 使用 Original。
 
@@ -29,6 +29,14 @@ description: Use when explicitly invoking $icodeeasy-image-generations, using th
 | Image 2.5 静态图 | [$image25-flare-icodeeasy](../image25-flare-icodeeasy/SKILL.md) | [$image25-sunburst-icodeeasy](../image25-sunburst-icodeeasy/SKILL.md) |
 | Image 2.6 静态图 | [$image26-flare-icodeeasy](../image26-flare-icodeeasy/SKILL.md) | [$image26-sunburst-icodeeasy](../image26-sunburst-icodeeasy/SKILL.md) |
 | Image 2.6 GIF | [$image26-gif-flare-icodeeasy](../image26-gif-flare-icodeeasy/SKILL.md) | [$image26-gif-sunburst-icodeeasy](../image26-gif-sunburst-icodeeasy/SKILL.md) |
+
+Image 2 Original 静态图使用 [$image2-original-icodeeasy](../image2-original-icodeeasy/SKILL.md)。
+
+| Original 输出 | Flare | Sunburst |
+| --- | --- | --- |
+| Image 2.5 静态图 | [$image25-flare-original-icodeeasy](../image25-flare-original-icodeeasy/SKILL.md) | [$image25-sunburst-original-icodeeasy](../image25-sunburst-original-icodeeasy/SKILL.md) |
+| Image 2.6 静态图 | [$image26-flare-original-icodeeasy](../image26-flare-original-icodeeasy/SKILL.md) | [$image26-sunburst-original-icodeeasy](../image26-sunburst-original-icodeeasy/SKILL.md) |
+| Image 2.6 GIF | [$image26-gif-flare-original-icodeeasy](../image26-gif-flare-original-icodeeasy/SKILL.md) | [$image26-gif-sunburst-original-icodeeasy](../image26-gif-sunburst-original-icodeeasy/SKILL.md) |
 
 | 系列 | 各型号的独立入口 |
 | --- | --- |

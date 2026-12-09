@@ -9,6 +9,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -30,12 +31,51 @@ VERSIONS = {
     "image26-flare-icodeeasy": ("gpt-image-2.6-flare", IMAGE_26_SCRIPT),
     "image26-sunburst-icodeeasy": ("gpt-image-2.6-sunburst", IMAGE_26_SCRIPT),
 }
+ORIGINAL_SKILLS = {
+    "image2-original-icodeeasy": ("gpt-image-2-original", "png"),
+    "image25-flare-original-icodeeasy": ("gpt-image-2.5-flare-original", "png"),
+    "image25-sunburst-original-icodeeasy": ("gpt-image-2.5-sunburst-original", "png"),
+    "image26-flare-original-icodeeasy": ("gpt-image-2.6-flare-original", "png"),
+    "image26-sunburst-original-icodeeasy": ("gpt-image-2.6-sunburst-original", "png"),
+    "image26-gif-flare-original-icodeeasy": ("gpt-image-2.6-flare-original", "gif"),
+    "image26-gif-sunburst-original-icodeeasy": ("gpt-image-2.6-sunburst-original", "gif"),
+}
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lAsAAAAASUVORK5CYII="
 )
 
 
 class StandaloneSkillTests(unittest.TestCase):
+    def test_original_skill_catalog_entries_run_their_documented_commands(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            installed = Path(temporary)
+            shutil.copytree(ROOT / SHARED_SCRIPTS, installed / SHARED_SCRIPTS)
+            for name, (model, output_format) in ORIGINAL_SKILLS.items():
+                with self.subTest(skill=name):
+                    destination = installed / name
+                    shutil.copytree(ROOT / name, destination)
+                    skill = (destination / "SKILL.md").read_text(encoding="utf-8")
+                    self.assertIn(f"\nname: {name}\n", skill)
+                    for readme in ("README.md", "README.en.md"):
+                        catalog = (ROOT / readme).read_text(encoding="utf-8")
+                        self.assertIn(f"]({name}/SKILL.md)", catalog)
+
+                    _, fence, after_fence = skill.partition("```bash\n")
+                    self.assertTrue(fence, f"{name} needs a runnable example")
+                    example, closing_fence, _ = after_fence.partition("\n```")
+                    self.assertTrue(closing_fence, f"{name} needs a closed bash example")
+                    interpreter, path, *args = shlex.split(example.replace("\\\n", " "))
+                    self.assertEqual(interpreter, "python3")
+                    runner = installed / Path(path).relative_to("/absolute/path/to")
+                    result = subprocess.run(
+                        [sys.executable, str(runner), *args, "--dry-run", "--json"],
+                        cwd=temporary, capture_output=True, text=True, check=True, env={},
+                    )
+                    body = json.loads(result.stdout)
+                    self.assertIn("/v1/images/generations", body["url"])
+                    self.assertEqual(body["payload"]["model"], model)
+                    self.assertEqual(body["payload"].get("output_format", "png"), output_format)
+
     def test_static_image26_rejects_animation_flags(self):
         script = ROOT / IMAGE_26_SCRIPT
         for options in (("--format", "gif"), ("--frame-count", "9"),

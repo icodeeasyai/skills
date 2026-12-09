@@ -10,7 +10,7 @@ description: Use when the user asks to generate or edit images with Image 2, GPT
 ## 默认行为
 
 - 默认模型为 `gpt-image-2`。
-- 用户指定 Image 2 Original 时，使用 [通用生图入口](../icodeeasy-image-generations/SKILL.md)并传入 `gpt-image-2-original`。
+- 用户指定 Image 2 Original 时，使用 [$image2-original-icodeeasy](../image2-original-icodeeasy/SKILL.md)。
 - 默认生成一张图片，使用 `1k` 分辨率和 `medium` 画质设置。
 - 用户没有指定参数时直接使用默认值。用户指定尺寸、比例或张数时，按 [API 参考](references/api.md) 选择参数。
 - 用户要多张图片时，逐张提交独立任务，每个任务设置 `n=1`。

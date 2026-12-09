@@ -7,7 +7,7 @@ description: Use when generating animated GIFs with Image 2.6 Sunburst (gpt-imag
 
 此入口默认使用 `gpt-image-2.6-sunburst`。提交请求时显式传入所选型号的 `--model`。
 
-纯文生 GIF 使用 Ext，带参考图的 GIF 使用 Original。用户显式指定 [Image 2.6 Sunburst Original](../icodeeasy-image-generations/references/image26-gif.md#image-26-original-gif) 时，向同一脚本传入 `gpt-image-2.6-sunburst-original`。
+纯文生 GIF 使用 Ext，带参考图的 GIF 使用 Original。用户显式指定 Image 2.6 Sunburst Original GIF 时，使用 [$image26-gif-sunburst-original-icodeeasy](../image26-gif-sunburst-original-icodeeasy/SKILL.md)。
 
 使用 `generate` 创建 GIF，可用 `--image-file` 或 `--image-url` 添加参考图。帧数、帧间隔和尺寸自动设置。详见 [API 参考](../icodeeasy-image-generations/references/image26-gif.md)。
 

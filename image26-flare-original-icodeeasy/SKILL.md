@@ -1,0 +1,20 @@
+---
+name: image26-flare-original-icodeeasy
+description: Use when generating or editing static PNGs with GPT Image 2.6 Flare Original (gpt-image-2.6-flare-original) on iCodeEasy or invoking $image26-flare-original-icodeeasy.
+---
+
+# GPT Image 2.6 Flare Original
+
+此入口固定使用 `gpt-image-2.6-flare-original`，按实际用量结算。
+
+文生图用 `generate`。参考图编辑用 `edit`，用 `--image-file` 或 `--image-url` 添加最多八张 PNG、JPEG 或 WebP 参考图。默认输出 1K PNG，用 `--resolution` 选择 1K、2K 或 4K。 [API 参考](../icodeeasy-image-generations/references/api.md#gpt-image-2x-original)
+
+使用此[生成脚本](../icodeeasy-image-generations/scripts/generate_image.py)的实际绝对路径，在用户项目目录执行，并换成用户的提示词。
+
+```bash
+python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py generate \
+  --model gpt-image-2.6-flare-original --prompt "细雨中的街角花店，电影静帧" \
+  --async --wait --download-dir ./out/images --json
+```
+
+用户明确要求生成或编辑图片时提交请求。用 `--dry-run --json` 可离线预检。完成后展示本地图片的绝对路径并注明模型。等待或下载中断时，用同一脚本的 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复任务。

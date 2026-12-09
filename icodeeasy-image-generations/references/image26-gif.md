@@ -19,7 +19,7 @@ python3 scripts/generate_image26_gif.py generate \
 
 ## Image 2.6 Original GIF
 
-显式选择 Original 时，用同一个脚本的 `generate` 命令，并传入 `--model gpt-image-2.6-flare-original` 或 `--model gpt-image-2.6-sunburst-original`。纯文生和参考图 GIF 均按实际用量结算。
+调用 [$image26-gif-flare-original-icodeeasy](../../image26-gif-flare-original-icodeeasy/SKILL.md) 或 [$image26-gif-sunburst-original-icodeeasy](../../image26-gif-sunburst-original-icodeeasy/SKILL.md) 生成 Original GIF。脚本调用使用 `generate --model gpt-image-2.6-flare-original` 或 `generate --model gpt-image-2.6-sunburst-original`。纯文生和参考图 GIF 均按实际用量结算。
 
 尺寸自动设置，默认生成 9 帧，每帧 200 毫秒。可传最多八张 PNG、JPEG 或 WebP 参考图。`--quality` 支持 `auto`、`low`、`medium`、`high`、`xhigh`、`max`，默认 `auto`。
 

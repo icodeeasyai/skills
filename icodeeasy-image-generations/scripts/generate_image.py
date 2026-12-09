@@ -22,6 +22,13 @@ from typing import Any
 BASE_URL = "https://jp.icodeeasy.cc"
 MODEL = "gpt-image-2"
 GPT_MODELS = (MODEL, "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst")
+GPT_ORIGINAL_MODELS = (
+    "gpt-image-2-original",
+    "gpt-image-2.5-flare-original",
+    "gpt-image-2.5-sunburst-original",
+    "gpt-image-2.6-flare-original",
+    "gpt-image-2.6-sunburst-original",
+)
 SEEDREAM_LITE = "doubao-seedream-5-0-lite"
 # The first tier is the relay's default for each model.
 SEEDREAM_TIERS = {
@@ -38,8 +45,9 @@ FLUX_3_MODELS = ("flux-3-image", "flux-3-image-klein")
 FLUX_3_RATIOS = ("1:1", "9:16", "16:9", "2:3", "3:2", "4:5", "5:4")
 FLUX_3_TIERS = ("1k", "768sq", "1.5k", "2k", "4k")
 GPT_TIERS = ("1k", "2k", "4k")
-MODELS = (*GPT_MODELS, *SEEDREAM_TIERS, *FLUX_2_MODELS, *FLUX_3_MODELS)
+MODELS = (*GPT_MODELS, *GPT_ORIGINAL_MODELS, *SEEDREAM_TIERS, *FLUX_2_MODELS, *FLUX_3_MODELS)
 ASPECT_RATIOS = ("auto", "1:1", "3:2", "2:3", "16:9", "9:16", "4:3", "3:4", "4:5", "5:4")
+GPT_ORIGINAL_RATIOS = ASPECT_RATIOS + ("2:1", "1:2", "21:9", "9:21", "3:1", "1:3")
 GENERATIONS_PATH = "/v1/images/generations"
 EDITS_PATH = "/v1/images/edits"
 TASK_PATH_PREFIX = "/v1/images/tasks/"
@@ -278,7 +286,8 @@ def build_generation_only_payload(args: argparse.Namespace, image_urls: list[str
 
 
 def build_payload(args: argparse.Namespace, *, require_reference: bool) -> dict[str, Any]:
-    generation_only = args.model not in GPT_MODELS
+    original = args.model in GPT_ORIGINAL_MODELS
+    generation_only = args.model not in GPT_MODELS and not original
     if generation_only and require_reference:
         raise UserError(f"{args.model} uses generate with --image-url or --image-file for image-to-image requests.")
     if args.model != "gpt-image-2" and args.n != 1:
@@ -288,18 +297,23 @@ def build_payload(args: argparse.Namespace, *, require_reference: bool) -> dict[
         return build_generation_only_payload(args, image_urls)
     if args.size is not None or args.seed is not None:
         raise UserError(f"--size and --seed are not supported for {args.model}.")
+    if args.quality in ("xhigh", "max") and (not original or args.model == "gpt-image-2-original"):
+        raise UserError("--quality xhigh and max require a GPT Image 2.5 or 2.6 Original model.")
     tier = image_tier(args, GPT_TIERS)
-    if args.model.startswith("gpt-image-2.6-") and tier in ("2K", "4K") and any(
+    gpt26_high_res = args.model.startswith("gpt-image-2.6-") and tier in ("2K", "4K")
+    if (original or gpt26_high_res) and any(
         url.startswith("data:") and url.partition(";")[0].lower() not in (
             "data:image/png", "data:image/jpeg", "data:image/jpg", "data:image/webp"
         )
         for url in image_urls
     ):
-        raise UserError("Use PNG, JPEG, or WebP reference images with GPT Image 2.6 at 2K or 4K.")
+        raise UserError(f"Use PNG, JPEG, or WebP reference images with {args.model} at {tier}.")
     if require_reference and not image_urls:
         raise UserError("Edit requests require at least one --image-url or --image-file.")
     if args.aspect_ratio:
-        ratios = ASPECT_RATIOS + (("21:9",) if args.model.startswith("gpt-image-2.5-") else ())
+        ratios = GPT_ORIGINAL_RATIOS if original else ASPECT_RATIOS
+        if not original and args.model.startswith("gpt-image-2.5-"):
+            ratios += ("21:9",)
         if args.aspect_ratio not in ratios:
             raise UserError(f"Unsupported aspect ratio for {args.model}.")
     payload: dict[str, Any] = {
@@ -493,7 +507,10 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
     )
     parser.add_argument("--size", help="FLUX 2 pixel dimensions, such as 1920x1080; default 1024x1024")
     parser.add_argument("--seed", type=int, help="optional seed for FLUX 2 and FLUX 3 Image Klein")
-    parser.add_argument("--quality", choices=["low", "medium", "high", "auto"], help="GPT Image only; defaults to medium for 2, auto for 2.5/2.6")
+    parser.add_argument(
+        "--quality", choices=("auto", "low", "medium", "high", "xhigh", "max"),
+        help="GPT Image quality; xhigh and max require a 2.5 or 2.6 Original model",
+    )
     parser.add_argument("--aspect-ratio", help="optional image ratio, such as 1:1 or 16:9")
     parser.add_argument(
         "--image-url",

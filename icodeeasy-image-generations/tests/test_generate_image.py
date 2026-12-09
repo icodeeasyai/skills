@@ -92,6 +92,42 @@ class ImageCLITests(unittest.TestCase):
                     self.assertEqual(payload["image_size"], resolution.upper())
                     self.assertNotIn("size", payload)
 
+    def test_original_static_models_use_the_exact_public_ids(self):
+        for model in (
+            "gpt-image-2-original", "gpt-image-2.5-flare-original",
+            "gpt-image-2.5-sunburst-original", "gpt-image-2.6-flare-original",
+            "gpt-image-2.6-sunburst-original",
+        ):
+            with self.subTest(model=model):
+                payload = image.build_payload(self.parse("--model", model), require_reference=False)
+                self.assertEqual(payload, {
+                    "model": model, "prompt": "A ceramic cup", "n": 1,
+                    "image_size": "1K", "quality": "auto",
+                })
+
+    def test_original_static_edit_posts_reference_and_selected_options(self):
+        ref = "https://example.test/ref.png"
+        with FakeAPI([(200, {"data": [{"url": "https://example.test/result.png"}]})]) as api:
+            code, result = self.invoke(
+                api, "edit", "--model", "gpt-image-2.5-sunburst-original", "--prompt", "A ceramic cup",
+                "--resolution", "4k", "--quality", "xhigh", "--aspect-ratio", "21:9", "--image-url", ref,
+            )
+        self.assertEqual(code, 0, result)
+        self.assertEqual(api.requests, [("POST", "/v1/images/edits?sync=1", {
+            "model": "gpt-image-2.5-sunburst-original", "prompt": "A ceramic cup", "n": 1,
+            "image_size": "4K", "quality": "xhigh", "aspect_ratio": "21:9", "image_urls": [ref],
+        })])
+
+    def test_original_static_rejects_unsupported_inputs(self):
+        for options in (
+            ("--model", "gpt-image-2-original", "--quality", "max"),
+            ("--model", "gpt-image-2.6-sunburst", "--quality", "xhigh"),
+            ("--model", "gpt-image-2-original", "--n", "2"),
+            ("--model", "gpt-image-2-original", "--image-url", "data:image/gif;base64,YQ=="),
+        ):
+            with self.subTest(options=options), self.assertRaises(image.UserError):
+                image.build_payload(self.parse(*options), require_reference=False)
+
     def test_bare_and_ext_models_are_rejected(self):
         for model in ("gpt-image-2.6", "gpt-image-2.6-ext"):
             with self.subTest(model=model), contextlib.redirect_stderr(io.StringIO()):

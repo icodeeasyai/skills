@@ -7,6 +7,8 @@ description: Use when generating or editing static images with Image 2.5 Sunburs
 
 此入口固定使用 `gpt-image-2.5-sunburst`。提交生成或编辑请求时显式传入下列 `--model`。
 
+用户指定 Image 2.5 Sunburst Original 时，使用 [通用生图入口](../icodeeasy-image-generations/SKILL.md)并传入 `gpt-image-2.5-sunburst-original`。
+
 文生图用 `generate`。编辑用 `edit` 并添加 `--image-file` 或 `--image-url`。默认 1K，分辨率用 `--resolution`，比例用 `--aspect-ratio`。 详见 [API 参考](../icodeeasy-image-generations/references/image25.md)。
 
 使用 [生成脚本](../icodeeasy-image-generations/scripts/generate_image25.py)，将示例中的脚本路径替换为实际绝对路径，在用户的项目目录执行。

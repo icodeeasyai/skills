@@ -15,7 +15,19 @@ python3 scripts/generate_image26_gif.py generate \
   --async --wait --download-dir ./out/images --json
 ```
 
-纯文生 GIF 标准价为每个成功结果 ¥0.0833。Flare 文生 GIF 触发备用通道时每个成功结果 ¥0.30。参考图生成 GIF 按实际用量结算。下载时保留原始 GIF 字节。
+这两个模型 ID 的纯文生 GIF 使用 Ext，标准价为每个成功结果 ¥0.0833。Flare 文生 GIF 触发备用通道时每个成功结果 ¥0.30。带参考图的 GIF 使用 Original，按实际用量结算。下载时保留原始 GIF 字节。
+
+## Image 2.6 Original GIF
+
+显式选择 Original 时，用同一个脚本的 `generate` 命令，并传入 `--model gpt-image-2.6-flare-original` 或 `--model gpt-image-2.6-sunburst-original`。纯文生和参考图 GIF 均按实际用量结算。
+
+尺寸自动设置，默认生成 9 帧，每帧 200 毫秒。可传最多八张 PNG、JPEG 或 WebP 参考图。`--quality` 支持 `auto`、`low`、`medium`、`high`、`xhigh`、`max`，默认 `auto`。
+
+```bash
+python3 scripts/generate_image26_gif.py generate --model gpt-image-2.6-flare-original \
+  --prompt "让参考图中的纸灯笼随风轻摆，无缝循环" \
+  --image-url https://example.com/lantern.png --dry-run --json
+```
 
 ## 接口
 

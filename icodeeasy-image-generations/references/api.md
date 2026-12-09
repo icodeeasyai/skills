@@ -13,6 +13,30 @@
 - Flare 适合快速迭代；Sunburst 适合细节与精确编辑。2.6 的 Sunburst 在中、高质量档的细节和多轮一致性更好，这是 [OpenAI 的模型定位](https://openai.com/index/introducing-images-2-6/)。明确指定变体时用完整模型 ID。
 - `--resolution` 支持 `1k` / `2k` / `4k`，默认 `1k`。`--quality` 支持 `low` / `medium` / `high` / `auto`，默认 Image 2 为 `medium`，2.5/2.6 为 `auto`。比例用 `--aspect-ratio`。
 - 参考图使用 `image_urls`。Image 2.6 最多八张，2K / 4K 的参考图使用 PNG、JPEG 或 WebP。Image 2 / 2.5 的公开目录保守上限为四张。
+- 现有 2.6 模型的 Ext 适用范围见 [静态图](image26.md)和 [GIF](image26-gif.md)参考。
+
+## GPT Image 2.x Original
+
+| 模型 | `--model` |
+| --- | --- |
+| Image 2 Original | `gpt-image-2-original` |
+| Image 2.5 Flare Original | `gpt-image-2.5-flare-original` |
+| Image 2.5 Sunburst Original | `gpt-image-2.5-sunburst-original` |
+| Image 2.6 Flare Original | `gpt-image-2.6-flare-original` |
+| Image 2.6 Sunburst Original | `gpt-image-2.6-sunburst-original` |
+
+每次请求生成一个结果，按实际用量结算。静态图用 `generate_image.py`，文生图用 `generate`，参考图编辑用 `edit`。最多八张 PNG、JPEG 或 WebP 参考图，使用 `--image-file` 或 `--image-url` 添加。
+
+- `--resolution` 选择 `1k`、`2k` 或 `4k`，默认 `1k`，输出 PNG。
+- `--aspect-ratio` 支持 `auto`、`1:1`、`3:2`、`2:3`、`4:3`、`3:4`、`5:4`、`4:5`、`16:9`、`9:16`、`2:1`、`1:2`、`21:9`、`9:21`、`3:1` 和 `1:3`，默认 `auto`。
+- `--quality` 支持 `auto`、`low`、`medium`、`high`，默认 `auto`。2.5 和 2.6 Original 也支持 `xhigh`、`max`。
+
+```bash
+python3 scripts/generate_image.py generate --model gpt-image-2.5-sunburst-original \
+  --prompt "清晨港湾，水彩" --resolution 2k --aspect-ratio 16:9 --dry-run --json
+```
+
+两款 2.6 Original 可用 GIF 脚本生成动画，见 [GIF 参数和示例](image26-gif.md#image-26-original-gif)。接口契约见 [iCodeEasy 图片生成 API](https://icodeeasy.cc/docs/image-generation/#gpt-image-original)。
 
 ## Seedream
 

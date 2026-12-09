@@ -50,6 +50,7 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 | Image 2.5 静态图片 | [Flare](image25-flare-icodeeasy/SKILL.md) · [Sunburst](image25-sunburst-icodeeasy/SKILL.md) |
 | Image 2.6 静态图片 | [Flare](image26-flare-icodeeasy/SKILL.md) · [Sunburst](image26-sunburst-icodeeasy/SKILL.md) |
 | Image 2.6 GIF | [Flare](image26-gif-flare-icodeeasy/SKILL.md) · [Sunburst](image26-gif-sunburst-icodeeasy/SKILL.md) |
+| GPT Image 2.x Original | [Image 2、2.5 Flare / Sunburst、2.6 Flare / Sunburst](icodeeasy-image-generations/references/api.md#gpt-image-2x-original) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
@@ -61,9 +62,11 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 
 例如，使用 `$image26-sunburst-icodeeasy 生成一张咖啡杯产品图` 或 `$image26-gif-flare-icodeeasy 生成一盏轻轻摇晃的灯笼 GIF`。生成后会等待完成、下载并展示图片。静态图片编辑时附上参考图即可。
 
-Image 2.6 静态图片按成功结果收费。Flare 和 Sunburst 的 1K PNG 每张 ¥0.0833，2K 每张 ¥0.294，4K 每张 ¥0.392。2K 和 4K 的参考图使用 PNG、JPEG 或 WebP。
+现有 Image 2.6 静态图片按成功结果收费。Flare 和 Sunburst 的 1K PNG 每张 ¥0.0833，2K 每张 ¥0.294，4K 每张 ¥0.392。Flare 的 2K、4K PNG 和 Sunburst 的 1K、2K、4K PNG 使用 Ext。2K 和 4K 的参考图使用 PNG、JPEG 或 WebP。
 
-GIF 可以纯文生，也可以附参考图，帧数、帧间隔和尺寸由模型决定。纯文生 GIF 标准价为每个成功结果 ¥0.0833，参考图生成 GIF 按实际用量结算。
+现有 2.6 纯文生 GIF 使用 Ext，标准价为每个成功结果 ¥0.0833。带参考图时使用 Original，按实际用量结算。帧数、帧间隔和尺寸由模型自动设置。
+
+使用 `$icodeeasy-image-generations 用 GPT Image 2.6 Sunburst Original 画一张港湾水彩` 可显式选择 Original。五款 Original 均支持 PNG，两款 2.6 Original 也支持 GIF，按实际用量结算。
 
 以下命令会安装或更新所有图片与 GIF skill 及其共用脚本。下载和解包成功后才覆盖已有文件。
 

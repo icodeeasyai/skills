@@ -20,7 +20,8 @@ from typing import Any
 
 BASE_URL = "https://jp.icodeeasy.cc"
 MODEL = 'gpt-image-2.6-flare'
-MODELS = ('gpt-image-2.6-flare', 'gpt-image-2.6-sunburst')
+ORIGINAL_MODELS = ("gpt-image-2.6-flare-original", "gpt-image-2.6-sunburst-original")
+MODELS = (MODEL, "gpt-image-2.6-sunburst", *ORIGINAL_MODELS)
 GENERATIONS_PATH = "/v1/images/generations"
 TASK_PATH_PREFIX = "/v1/images/tasks/"
 KEY_ENV_ORDER = ("OPENAI_API_KEY", "ANTHROPIC_AUTH_TOKEN")
@@ -202,6 +203,9 @@ def emit(args: argparse.Namespace, result: dict[str, Any]) -> None:
 def build_payload(args: argparse.Namespace) -> dict[str, Any]:
     if args.n != 1:
         raise UserError("Generate one GIF per task.")
+    original = args.model in ORIGINAL_MODELS
+    if not original and args.quality in ("xhigh", "max"):
+        raise UserError("--quality xhigh and max require a GPT Image 2.6 Original model.")
     # Accept old defaults so existing commands still work without setting frame options.
     if (args.frame_count not in (None, 9)
             or args.frame_duration_ms not in (None, 200)
@@ -212,6 +216,13 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
     if len(image_urls) + len(image_files) > 8:
         raise UserError("image_urls supports at most 8 reference images.")
     image_urls.extend(image_file_to_data_url(path) for path in image_files)
+    if original and any(
+        url.startswith("data:") and url.partition(";")[0].lower() not in (
+            "data:image/png", "data:image/jpeg", "data:image/jpg", "data:image/webp"
+        )
+        for url in image_urls
+    ):
+        raise UserError("Use PNG, JPEG, or WebP reference images with GPT Image Original.")
 
     payload: dict[str, Any] = {
         "model": args.model,
@@ -398,7 +409,10 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
     parser.add_argument("--frame-count", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--frame-duration-ms", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--frame-size", type=str.lower, help=argparse.SUPPRESS)
-    parser.add_argument("--quality", choices=["low", "medium", "high", "auto"], help="GIF quality; default auto")
+    parser.add_argument(
+        "--quality", choices=("auto", "low", "medium", "high", "xhigh", "max"),
+        help="GIF quality; defaults to auto. xhigh and max require a 2.6 Original model",
+    )
     parser.add_argument(
         "--image-url",
         action="append",

@@ -53,6 +53,27 @@ class GifSkillTests(unittest.TestCase):
                 self.assertEqual(self.payload("--frame-count", "9", "--frame-duration-ms", "200",
                                               "--frame-size", size), self.payload())
 
+    def test_original_gif_uses_generations_with_automatic_parameters_and_reference(self):
+        for model in ("gpt-image-2.6-flare-original", "gpt-image-2.6-sunburst-original"):
+            with self.subTest(model=model), contextlib.redirect_stdout(io.StringIO()) as output:
+                code = image.main([
+                    "generate", "--prompt", "A swaying lantern", "--model", model, "--quality", "max",
+                    "--image-url", "https://example.test/ref.png", "--dry-run", "--json",
+                ])
+                result = json.loads(output.getvalue())
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["url"], image.BASE_URL + "/v1/images/generations?sync=1")
+                self.assertEqual(result["payload"], {
+                    "model": model, "prompt": "A swaying lantern", "n": 1, "output_format": "gif",
+                    "size": "auto", "quality": "max", "image_urls": ["https://example.test/ref.png"],
+                })
+
+    def test_original_gif_rejects_gif_reference_and_legacy_rejects_original_quality(self):
+        with self.assertRaisesRegex(image.UserError, "PNG, JPEG, or WebP"):
+            self.payload("--model", "gpt-image-2.6-flare-original", "--image-url", "data:image/gif;base64,YQ==")
+        with self.assertRaisesRegex(image.UserError, "2.6 Original"):
+            self.payload("--quality", "xhigh")
+
     def test_unsupported_gif_inputs_fail_before_submission(self):
         invalid = [
             ("--n", "2"),

@@ -1,21 +1,28 @@
 ---
 name: icodeeasy-image-generations
-description: Use when explicitly invoking $icodeeasy-image-generations, using the iCodeEasy Images API, or choosing among GPT Image, Seedream, and FLUX image models on iCodeEasy.
+description: Use when explicitly invoking $icodeeasy-image-generations, using the iCodeEasy Images API, or choosing among GPT Image, GPT Image 2.x Original, Seedream, and FLUX image models on iCodeEasy.
 ---
 
 # iCodeEasy Image Generations
 
-使用本 skill 的 `scripts/generate_image.py` 生成或编辑静态图片、查询任务及下载结果。把脚本路径解析为绝对路径，从用户项目目录执行。
+使用本 skill 的 `scripts/generate_image.py` 生成或编辑静态图片、查询任务及下载结果。生成 2.6 GIF 使用 `scripts/generate_image26_gif.py`。把脚本路径解析为绝对路径，从用户项目目录执行。
 
-| 用户选择 | `--model` | 有参考图时的命令 |
+| 用户选择（静态图） | `--model` | 有参考图时的命令 |
 | --- | --- | --- |
 | Image 2，或未指定模型 | `gpt-image-2` | `edit` |
 | Image 2.5 Flare / Sunburst | `gpt-image-2.5-flare` / `gpt-image-2.5-sunburst` | `edit` |
 | Image 2.6 Flare / Sunburst | `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` | `edit` |
+| Image 2 Original | `gpt-image-2-original` | `edit` |
+| Image 2.5 Flare / Sunburst Original | `gpt-image-2.5-flare-original` / `gpt-image-2.5-sunburst-original` | `edit` |
+| Image 2.6 Flare / Sunburst Original | `gpt-image-2.6-flare-original` / `gpt-image-2.6-sunburst-original` | `edit` |
 | Seedream | 默认 `seedream-5-5`；见 [Seedream 型号](references/api.md#seedream) | `generate` |
 | FLUX | 默认 `flux-3-image`，FLUX 2 默认 `flux-2-pro`；见 [FLUX 型号](references/api.md#flux) | `generate` |
 
 只说 Flare 或 Sunburst（也接受 `sunbrust` 的写法）时用 Image 2.6。指定 2.5 或 2.6 而未指定变体时用对应版本的 Flare。保留用户明确指定的版本、变体和输出格式。
+
+用户明确指定 Original 时选对应的 `-original` ID。五款 Original 支持 1K、2K、4K PNG 和最多八张 PNG、JPEG 或 WebP 参考图，按实际用量结算。两款 2.6 Original 还支持 GIF，用 GIF 脚本的 `generate` 命令添加提示词和可选参考图。参数和示例见 [Original API 参考](references/api.md#gpt-image-2x-original)。
+
+现有 2.6 中，Flare 的 2K、4K PNG 和 Sunburst 的 1K、2K、4K PNG 使用 Ext。现有两款 2.6 的纯文生 GIF 使用 Ext，带参考图的 GIF 使用 Original。
 
 | 输出 | Flare | Sunburst |
 | --- | --- | --- |

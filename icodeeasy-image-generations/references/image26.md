@@ -8,6 +8,8 @@
 
 画质可选 `auto`、`low`、`medium`、`high`，默认 `auto`。Flare 和 Sunburst 均按成功结果收费。1K 每张 ¥0.0833，2K 每张 ¥0.294，4K 每张 ¥0.392。
 
+现有 Flare 的 2K、4K PNG 和 Sunburst 的 1K、2K、4K PNG 使用 Ext。显式选择 [2.6 Original](api.md#gpt-image-2x-original) 时，按实际用量结算。
+
 支持的比例为 `auto`、`1:1`、`3:2`、`2:3`、`16:9`、`9:16`、`4:3`、`3:4`、`4:5`、`5:4`。
 
 用 `--resolution` 选择分辨率，脚本发送 `image_size`，默认为 `"1K"`。需要明确比例时使用 `--aspect-ratio`，脚本发送 `aspect_ratio`。

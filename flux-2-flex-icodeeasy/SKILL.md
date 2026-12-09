@@ -9,6 +9,8 @@ description: Use when the user requests static image generation or reference-bas
 
 从本 skill 目录解析共享脚本 [generate_image.py](../icodeeasy-image-generations/scripts/generate_image.py) 的绝对路径，再从用户项目目录运行。文生图和参考图生图都用 `generate`。参考图用可重复的 `--image-file` 或 `--image-url` 提交。每个任务生成一张图。
 
+仅有一张本地静态参考图且超过 2,097,152 像素时，脚本默认按比例缩小。用户说“不要压缩”或“原图直传”时直接加 `--keep-original`。遮罩参考图也用该选项。
+
 ```bash
 python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py generate \
   --model flux-2-flex --size 1024x1024 \

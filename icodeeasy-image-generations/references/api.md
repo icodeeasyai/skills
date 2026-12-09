@@ -7,6 +7,16 @@
 - `--async --wait` 提交异步任务并等待结果。仅传 `--async` 时保存 `task_id`；随后用 `poll TASK_ID --wait`，通过 `GET /v1/images/tasks/{task_id}` 查询。同步请求也会识别意外返回的异步任务。
 - `--image-file` 转成 data URL；`--image-url` 接受公网 HTTPS URL 或图片 data URL。两个参数都可重复。`--dry-run --json` 检查请求，不提交，并省略内联图片内容。
 
+## 本地参考图预处理
+
+只带一张参考图的 FLUX 2 Pro、Max、Flex 默认预处理本地参考文件。五款 GPT Image Original 的静态图和两款 2.6 Original 的 GIF 默认上传原图，用户明确要求缩小参考图时加 `--optimize-references`。是否降低费用以任务账单为准。Ext 始终上传原图。
+
+启用预处理后，普通静态 PNG、JPEG、WebP 大于 2,097,152 像素时等比缩至该上限。透明图、动图和单通道图原样上传。HTTPS URL 和 data URL 直接转交。
+
+用户要求“不要压缩”或“原图直传”时直接加 `--keep-original`，遮罩参考图也用该选项。脚本读取并发送原文件字节，即使同时传了 `--optimize-references`。源文件保留原样。
+
+预处理使用当前 Python 环境的 Pillow 或已安装的 ImageMagick。无法安全预处理时保留原图并在标准错误输出提示。`--dry-run --json` 同样会预检本地参考图，并将内联内容显示为 `<data-url>`。
+
 ## GPT Image
 
 - 静态图模型 ID：`gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`。

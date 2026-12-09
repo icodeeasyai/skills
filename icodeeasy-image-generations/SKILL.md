@@ -47,6 +47,8 @@ Image 2 Original 静态图使用 [$image2-original-icodeeasy](../image2-original
 
 文生图用 `generate`。用 `--image-file` 或 `--image-url` 添加参考图，可重复。每个任务生成一张；需要多张时逐张提交。尺寸、比例、参考图上限按[对应模型的 API 参考](references/api.md)选择。
 
+单参考图的 FLUX 2 Pro、Max、Flex 默认做[本地参考图预处理](references/api.md#本地参考图预处理)。GPT Image Original 默认上传原图，用户明确要求缩小参考图时加 `--optimize-references`。用户说“不要压缩”或“原图直传”时直接加 `--keep-original`。遮罩参考图也用该选项。
+
 ```bash
 python3 scripts/generate_image.py generate --model gpt-image-2.6-sunburst \
   --prompt "夕阳下的木质栈桥，水彩" --async --wait --download-dir ./out/images --json

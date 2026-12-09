@@ -60,15 +60,20 @@ def positive_int(value: str) -> int:
     return parsed
 
 
-def image_file_to_data_url(path_text: str) -> str:
+def image_file_to_data_url(path_text: str, *, resize: bool = False) -> str:
     path = Path(path_text).expanduser()
     if not path.is_file():
         raise UserError(f"Reference image file not found: {path}")
     mime_type = mimetypes.guess_type(path.name)[0] or "image/png"
     try:
-        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        source = path.read_bytes()
     except OSError as exc:
         raise UserError(f"Cannot read reference image: {exc}") from None
+    if resize:
+        from _reference_images import prepare_reference
+
+        source = prepare_reference(source, mime_type)
+    data = base64.b64encode(source).decode("ascii")
     return f"data:{mime_type};base64,{data}"
 
 
@@ -215,7 +220,8 @@ def build_payload(args: argparse.Namespace) -> dict[str, Any]:
     image_files = args.image_file or []
     if len(image_urls) + len(image_files) > 8:
         raise UserError("image_urls supports at most 8 reference images.")
-    image_urls.extend(image_file_to_data_url(path) for path in image_files)
+    resize = original and args.optimize_references and not args.keep_original
+    image_urls.extend(image_file_to_data_url(path, resize=resize) for path in image_files)
     if original and any(
         url.startswith("data:") and url.partition(";")[0].lower() not in (
             "data:image/png", "data:image/jpeg", "data:image/jpg", "data:image/webp"
@@ -423,6 +429,14 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
         "--image-file",
         action="append",
         help="local reference image file encoded into image_urls; repeatable",
+    )
+    parser.add_argument(
+        "--keep-original", action="store_true",
+        help="upload local reference files byte-for-byte instead of resizing",
+    )
+    parser.add_argument(
+        "--optimize-references", action="store_true",
+        help="resize large local reference images for GPT Image 2.6 Original GIFs",
     )
     parser.add_argument("--async", dest="async_mode", action="store_true", help="submit async task")
     parser.add_argument("--wait", action="store_true", help="wait for async task completion")

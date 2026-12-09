@@ -23,6 +23,8 @@ python3 scripts/generate_image26_gif.py generate \
 
 尺寸自动设置，默认生成 9 帧，每帧 200 毫秒。可传最多八张 PNG、JPEG 或 WebP 参考图。`--quality` 支持 `auto`、`low`、`medium`、`high`、`xhigh`、`max`，默认 `auto`。
 
+本地参考图默认原样上传。用户明确要求缩小参考图时加 `--optimize-references`，按[参考图预处理规则](api.md#本地参考图预处理)处理。用户要求“不要压缩”或“原图直传”时直接加 `--keep-original`。
+
 ```bash
 python3 scripts/generate_image26_gif.py generate --model gpt-image-2.6-flare-original \
   --prompt "让参考图中的纸灯笼随风轻摆，无缝循环" \

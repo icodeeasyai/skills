@@ -87,12 +87,17 @@ def positive_int(value: str) -> int:
     return parsed
 
 
-def image_file_to_data_url(path_text: str) -> str:
+def image_file_to_data_url(path_text: str, *, resize: bool = False) -> str:
     path = Path(path_text).expanduser()
     if not path.is_file():
         raise UserError(f"Reference image file not found: {path}")
     mime_type = mimetypes.guess_type(path.name)[0] or "image/png"
-    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    source = path.read_bytes()
+    if resize:
+        from _reference_images import prepare_reference
+
+        source = prepare_reference(source, mime_type)
+    data = base64.b64encode(source).decode("ascii")
     return f"data:{mime_type};base64,{data}"
 
 
@@ -224,9 +229,14 @@ def collect_image_urls(args: argparse.Namespace) -> list[str]:
     image_urls = list(args.image_url or [])
     image_files = args.image_file or []
     limit = 10 if args.model == "seedream-5-5" else 8
-    if len(image_urls) + len(image_files) > limit:
+    reference_count = len(image_urls) + len(image_files)
+    if reference_count > limit:
         raise UserError(f"{args.model} supports at most {limit} reference images.")
-    image_urls.extend(image_file_to_data_url(path) for path in image_files)
+    resize = not args.keep_original and (
+        (args.model in GPT_ORIGINAL_MODELS and args.optimize_references)
+        or (args.model in FLUX_2_MODELS and reference_count == 1)
+    )
+    image_urls.extend(image_file_to_data_url(path, resize=resize) for path in image_files)
     return image_urls
 
 
@@ -522,6 +532,14 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
         "--image-file",
         action="append",
         help="local reference image file encoded as an image data URL; repeatable",
+    )
+    parser.add_argument(
+        "--keep-original", action="store_true",
+        help="upload local reference files byte-for-byte instead of resizing",
+    )
+    parser.add_argument(
+        "--optimize-references", action="store_true",
+        help="resize large local reference images for GPT Image Original",
     )
     parser.add_argument("--async", dest="async_mode", action="store_true", help="submit async task")
     parser.add_argument("--wait", action="store_true", help="wait for async task completion")

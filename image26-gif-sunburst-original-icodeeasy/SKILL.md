@@ -11,6 +11,8 @@ description: Use when generating animated GIFs with GPT Image 2.6 Sunburst Origi
 
 使用此[生成脚本](../icodeeasy-image-generations/scripts/generate_image26_gif.py)的实际绝对路径，在用户项目目录执行，并换成用户的提示词。
 
+默认原样上传本地参考图。用户明确要求缩小参考图时加 `--optimize-references`，脚本按比例缩小超过 2,097,152 像素的普通静态参考图。用户说“不要压缩”或“原图直传”时直接加 `--keep-original`。遮罩参考图也用该选项。
+
 ```bash
 python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image26_gif.py generate \
   --model gpt-image-2.6-sunburst-original --prompt "小船在平静的水面上缓缓摇晃，无缝循环" \

@@ -54,6 +54,7 @@ Choose a skill by model and output format, then describe the result you want.
 | Image 2.5 Original static images | [Flare](image25-flare-original-icodeeasy/SKILL.md) · [Sunburst](image25-sunburst-original-icodeeasy/SKILL.md) |
 | Image 2.6 Original static images | [Flare](image26-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-sunburst-original-icodeeasy/SKILL.md) |
 | Image 2.6 Original GIF | [Flare](image26-gif-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-gif-sunburst-original-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 3 | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
@@ -71,6 +72,8 @@ The existing 2.6 text-only GIF endpoints use Ext at a standard price of ¥0.0833
 
 Use `$image26-sunburst-original-icodeeasy create a harbor watercolor` for an Original PNG or `$image26-gif-flare-original-icodeeasy create a looping GIF of a swaying lantern` for an Original GIF. All five Original models are billed by actual usage.
 
+Gemini Nano Banana 3 generates one square 1K JPEG from a text prompt. Try `$gemini-nano-banana-3-icodeeasy paint a lighthouse by the sea`.
+
 Install or update all image and GIF skills and their shared scripts. The command replaces existing files after a successful download and extraction.
 
 ```bash
@@ -81,6 +84,7 @@ Install or update all image and GIF skills and their shared scripts. The command
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" &&
   for skill_dir in "$update_dir"/skills-main/icodeeasy-image-generations \
+                   "$update_dir"/skills-main/gemini-nano-banana-3-icodeeasy \
                    "$update_dir"/skills-main/image*-icodeeasy \
                    "$update_dir"/skills-main/seedream*-icodeeasy \
                    "$update_dir"/skills-main/flux*-icodeeasy \
@@ -172,8 +176,12 @@ If polling or downloading is interrupted, keep the task ID and recover the same 
 | Qwen3 TTS Flash | [qwen3-tts-flash-icodeeasy](qwen3-tts-flash-icodeeasy/SKILL.md) |
 | CosyVoice v3 Flash | [cosyvoice-v3-flash-icodeeasy](cosyvoice-v3-flash-icodeeasy/SKILL.md) |
 | MiniMax Speech 2.8 HD | [speech-2-8-hd-icodeeasy](speech-2-8-hd-icodeeasy/SKILL.md) |
+| ElevenLabs Eleven v3 | [eleven-v3-icodeeasy](eleven-v3-icodeeasy/SKILL.md) |
+| ElevenLabs Eleven v4 | [eleven-v4-icodeeasy](eleven-v4-icodeeasy/SKILL.md) |
+| ElevenLabs Multilingual v2 | [eleven-multilingual-v2-icodeeasy](eleven-multilingual-v2-icodeeasy/SKILL.md) |
+| ElevenLabs Sound Effects v3 | [elevenlabs-sfx-v3-icodeeasy](elevenlabs-sfx-v3-icodeeasy/SKILL.md) |
 
-Install or update all six skills.
+Install or update the music, speech, and sound effects skills and the shared ElevenLabs script.
 
 ```bash
 (
@@ -181,7 +189,9 @@ Install or update all six skills.
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
   set -- suno-v6-icodeeasy suno-v6-wild-icodeeasy suno-v6-mini-icodeeasy \
-         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy
+         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy \
+         elevenlabs-audio-icodeeasy eleven-v3-icodeeasy eleven-v4-icodeeasy \
+         eleven-multilingual-v2-icodeeasy elevenlabs-sfx-v3-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -194,7 +204,8 @@ Install or update all six skills.
 )
 ```
 
-All six skills use `ICODEEASY_API_KEY` and save audio to the project's `out/audio/` by default.
+The audio skills use `ICODEEASY_API_KEY` and save audio to the project's `out/audio/` by default.
 
 - Try `$suno-v6-icodeeasy generate a mellow instrumental jazz track`. If interrupted, use the original task ID to resume polling and download the tracks.
 - Try `$qwen3-tts-flash-icodeeasy read this script in the Cherry voice`. Check the model's skill for its supported voices and audio formats.
+- Try `$elevenlabs-sfx-v3-icodeeasy make five seconds of rain falling on a roof` for a sound effect.

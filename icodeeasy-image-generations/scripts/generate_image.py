@@ -45,7 +45,8 @@ FLUX_3_MODELS = ("flux-3-image", "flux-3-image-klein")
 FLUX_3_RATIOS = ("1:1", "9:16", "16:9", "2:3", "3:2", "4:5", "5:4")
 FLUX_3_TIERS = ("1k", "768sq", "1.5k", "2k", "4k")
 GPT_TIERS = ("1k", "2k", "4k")
-MODELS = (*GPT_MODELS, *GPT_ORIGINAL_MODELS, *SEEDREAM_TIERS, *FLUX_2_MODELS, *FLUX_3_MODELS)
+NANO_BANANA_3_MODEL = "gemini-nano-banana-3"
+MODELS = (*GPT_MODELS, *GPT_ORIGINAL_MODELS, *SEEDREAM_TIERS, *FLUX_2_MODELS, *FLUX_3_MODELS, NANO_BANANA_3_MODEL)
 ASPECT_RATIOS = ("auto", "1:1", "3:2", "2:3", "16:9", "9:16", "4:3", "3:4", "4:5", "5:4")
 GPT_ORIGINAL_RATIOS = ASPECT_RATIOS + ("2:1", "1:2", "21:9", "9:21", "3:1", "1:3")
 GENERATIONS_PATH = "/v1/images/generations"
@@ -296,6 +297,25 @@ def build_generation_only_payload(args: argparse.Namespace, image_urls: list[str
 
 
 def build_payload(args: argparse.Namespace, *, require_reference: bool) -> dict[str, Any]:
+    if args.model == NANO_BANANA_3_MODEL:
+        if require_reference or args.image_url or args.image_file:
+            raise UserError("Nano Banana 3 supports text-to-image only.")
+        if args.n != 1:
+            raise UserError("Nano Banana 3 supports one image per request. Use --n 1.")
+        if args.resolution not in (None, "1k") or args.aspect_ratio not in (None, "1:1"):
+            raise UserError("Nano Banana 3 supports 1K square images only.")
+        if args.size is not None or args.seed is not None or args.quality is not None:
+            raise UserError("--size, --seed, and --quality are not supported for Nano Banana 3.")
+        return {
+            "model": args.model,
+            "prompt": args.prompt,
+            "n": 1,
+            "image_size": "1K",
+            "aspect_ratio": "1:1",
+            "output_format": "jpeg",
+            "response_format": "url",
+        }
+
     original = args.model in GPT_ORIGINAL_MODELS
     generation_only = args.model not in GPT_MODELS and not original
     if generation_only and require_reference:
@@ -513,7 +533,7 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
     parser.add_argument("--n", type=positive_int, default=1, help="number of images; only GPT Image 2 accepts more than one")
     parser.add_argument(
         "--resolution", type=str.lower, choices=("768sq", "1k", "1.5k", "2k", "3k", "4k"),
-        help="resolution tier for GPT Image, Seedream, or FLUX 3; defaults depend on model",
+        help="resolution tier, defaults and allowed values depend on the model",
     )
     parser.add_argument("--size", help="FLUX 2 pixel dimensions, such as 1920x1080; default 1024x1024")
     parser.add_argument("--seed", type=int, help="optional seed for FLUX 2 and FLUX 3 Image Klein")

@@ -1,6 +1,7 @@
 """Offline request and recovery regressions for the image CLI."""
 from __future__ import annotations
 
+import base64
 import contextlib
 import importlib.util
 import io
@@ -45,7 +46,10 @@ class FakeAPI:
                     payload = payload(owner.base_url)
                 body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
                 self.send_response(code)
-                self.send_header("Content-Type", "image/png" if isinstance(payload, bytes) else "application/json")
+                content_type = "application/json"
+                if isinstance(payload, bytes):
+                    content_type = "image/jpeg" if self.path.endswith(".jpg") else "image/png"
+                self.send_header("Content-Type", content_type)
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -104,6 +108,59 @@ class ImageCLITests(unittest.TestCase):
                     "model": model, "prompt": "A ceramic cup", "n": 1,
                     "image_size": "1K", "quality": "auto",
                 })
+
+    def test_nano_banana_3_submits_one_square_image_and_downloads_the_jpeg(self):
+        import tempfile
+
+        model = "gemini-nano-banana-3"
+        jpeg = base64.b64decode(
+            "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQ"
+            "kKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAA"
+            "AAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AJ//Z"
+        )
+        responses = [
+            (202, {"status": "pending", "task_id": "banana-task"}),
+            (200, lambda base: {"status": "completed", "result_url": base + "/banana.jpg"}),
+            (200, jpeg),
+        ]
+        with FakeAPI(responses) as api, tempfile.TemporaryDirectory() as directory:
+            code, result = self.invoke(
+                api, "generate", "--model", model, "--prompt", "A ceramic cup",
+                "--async", "--wait", "--download-dir", directory,
+            )
+            self.assertEqual(code, 0, result)
+            self.assertEqual(result["model"], model)
+            self.assertEqual(result["task_id"], "banana-task")
+            self.assertEqual(result["downloads"], [str(Path(directory) / "banana.jpg")])
+            self.assertEqual(Path(result["downloads"][0]).read_bytes(), jpeg)
+
+        self.assertEqual(api.requests, [
+            ("POST", "/v1/images/generations?async=1", {
+                "model": model, "prompt": "A ceramic cup", "n": 1, "image_size": "1K",
+                "aspect_ratio": "1:1", "output_format": "jpeg", "response_format": "url",
+            }),
+            ("GET", "/v1/images/tasks/banana-task", None),
+            ("GET", "/banana.jpg", None),
+        ])
+
+    def test_nano_banana_3_rejects_unsupported_options_without_network(self):
+        for options in (
+            ("--n", "2"),
+            ("--resolution", "2k"),
+            ("--aspect-ratio", "16:9"),
+            ("--size", "2048x2048"),
+            ("--seed", "5"),
+            ("--quality", "high"),
+            ("--image-url", "https://example.test/ref.jpg"),
+            ("--image-file", "not-read.jpg"),
+        ):
+            with self.subTest(options=options), self.assertRaises(image.UserError):
+                image.build_payload(
+                    self.parse("--model", "gemini-nano-banana-3", *options),
+                    require_reference=False,
+                )
+        with self.assertRaisesRegex(image.UserError, "text-to-image"):
+            image.build_payload(self.parse("--model", "gemini-nano-banana-3"), require_reference=True)
 
     def test_original_static_edit_posts_reference_and_selected_options(self):
         ref = "https://example.test/ref.png"

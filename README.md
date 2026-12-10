@@ -54,6 +54,7 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 | Image 2.5 Original 静态图片 | [Flare](image25-flare-original-icodeeasy/SKILL.md) · [Sunburst](image25-sunburst-original-icodeeasy/SKILL.md) |
 | Image 2.6 Original 静态图片 | [Flare](image26-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-sunburst-original-icodeeasy/SKILL.md) |
 | Image 2.6 Original GIF | [Flare](image26-gif-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-gif-sunburst-original-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 3 | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
@@ -71,6 +72,8 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 
 用 `$image26-sunburst-original-icodeeasy 画一张港湾水彩` 生成 Original PNG，或用 `$image26-gif-flare-original-icodeeasy 生成一盏轻轻摇晃的灯笼 GIF` 生成 Original GIF。五款 Original 均按实际用量结算。
 
+Gemini Nano Banana 3 每次从文字生成一张 1K 方形 JPEG。试试 `$gemini-nano-banana-3-icodeeasy 画一张海边灯塔`。
+
 以下命令会安装或更新所有图片与 GIF skill 及其共用脚本。下载和解包成功后才覆盖已有文件。
 
 ```bash
@@ -81,6 +84,7 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" &&
   for skill_dir in "$update_dir"/skills-main/icodeeasy-image-generations \
+                   "$update_dir"/skills-main/gemini-nano-banana-3-icodeeasy \
                    "$update_dir"/skills-main/image*-icodeeasy \
                    "$update_dir"/skills-main/seedream*-icodeeasy \
                    "$update_dir"/skills-main/flux*-icodeeasy \
@@ -172,8 +176,12 @@ export ICODEEASY_API_KEY="<your-api-key>"
 | Qwen3 TTS Flash | [qwen3-tts-flash-icodeeasy](qwen3-tts-flash-icodeeasy/SKILL.md) |
 | CosyVoice v3 Flash | [cosyvoice-v3-flash-icodeeasy](cosyvoice-v3-flash-icodeeasy/SKILL.md) |
 | MiniMax Speech 2.8 HD | [speech-2-8-hd-icodeeasy](speech-2-8-hd-icodeeasy/SKILL.md) |
+| ElevenLabs Eleven v3 | [eleven-v3-icodeeasy](eleven-v3-icodeeasy/SKILL.md) |
+| ElevenLabs Eleven v4 | [eleven-v4-icodeeasy](eleven-v4-icodeeasy/SKILL.md) |
+| ElevenLabs Multilingual v2 | [eleven-multilingual-v2-icodeeasy](eleven-multilingual-v2-icodeeasy/SKILL.md) |
+| ElevenLabs Sound Effects v3 | [elevenlabs-sfx-v3-icodeeasy](elevenlabs-sfx-v3-icodeeasy/SKILL.md) |
 
-安装或更新这六个 Skill。
+下面的命令会安装或更新音乐、语音和音效 Skill 及 ElevenLabs 共用脚本。
 
 ```bash
 (
@@ -181,7 +189,9 @@ export ICODEEASY_API_KEY="<your-api-key>"
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
   set -- suno-v6-icodeeasy suno-v6-wild-icodeeasy suno-v6-mini-icodeeasy \
-         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy
+         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy \
+         elevenlabs-audio-icodeeasy eleven-v3-icodeeasy eleven-v4-icodeeasy \
+         eleven-multilingual-v2-icodeeasy elevenlabs-sfx-v3-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -194,7 +204,8 @@ export ICODEEASY_API_KEY="<your-api-key>"
 )
 ```
 
-六个 Skill 都使用 `ICODEEASY_API_KEY`，音频默认保存到项目的 `out/audio/`。
+音频 Skill 使用 `ICODEEASY_API_KEY`，默认保存到项目的 `out/audio/`。
 
 - 用 `$suno-v6-icodeeasy 生成一首没有人声的轻爵士` 提交音乐任务。中断后可以用原任务 ID 继续查询和下载。
 - 用 `$qwen3-tts-flash-icodeeasy 用 Cherry 朗读这段文案` 合成语音。各模型支持的音色和格式见对应 Skill。
+- 用 `$elevenlabs-sfx-v3-icodeeasy 生成一段 5 秒的屋檐雨声` 生成音效。

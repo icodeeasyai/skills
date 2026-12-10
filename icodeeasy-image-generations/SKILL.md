@@ -1,6 +1,6 @@
 ---
 name: icodeeasy-image-generations
-description: Use when explicitly invoking $icodeeasy-image-generations, using the iCodeEasy Images API, or choosing among GPT Image, GPT Image 2.x Original, Seedream, and FLUX image models on iCodeEasy.
+description: Use when explicitly invoking $icodeeasy-image-generations, using the iCodeEasy Images API, or choosing among GPT Image, GPT Image 2.x Original, Gemini Nano Banana 3, Seedream, and FLUX image models on iCodeEasy.
 ---
 
 # iCodeEasy Image Generations
@@ -15,6 +15,7 @@ description: Use when explicitly invoking $icodeeasy-image-generations, using th
 | Image 2 Original | `gpt-image-2-original` | `edit` |
 | Image 2.5 Flare / Sunburst Original | `gpt-image-2.5-flare-original` / `gpt-image-2.5-sunburst-original` | `edit` |
 | Image 2.6 Flare / Sunburst Original | `gpt-image-2.6-flare-original` / `gpt-image-2.6-sunburst-original` | `edit` |
+| Gemini Nano Banana 3 | `gemini-nano-banana-3` | 仅文生图 |
 | Seedream | 默认 `seedream-5-5`；见 [Seedream 型号](references/api.md#seedream) | `generate` |
 | FLUX | 默认 `flux-3-image`，FLUX 2 默认 `flux-2-pro`；见 [FLUX 型号](references/api.md#flux) | `generate` |
 
@@ -45,7 +46,9 @@ Image 2 Original 静态图使用 [$image2-original-icodeeasy](../image2-original
 | FLUX 2 | [Pro](../flux-2-pro-icodeeasy/SKILL.md) · [Max](../flux-2-max-icodeeasy/SKILL.md) · [Flex](../flux-2-flex-icodeeasy/SKILL.md) |
 | FLUX 3 | [Image](../flux-3-image-icodeeasy/SKILL.md) · [Image Klein](../flux-3-image-klein-icodeeasy/SKILL.md) |
 
-文生图用 `generate`。用 `--image-file` 或 `--image-url` 添加参考图，可重复。每个任务生成一张；需要多张时逐张提交。尺寸、比例、参考图上限按[对应模型的 API 参考](references/api.md)选择。
+Gemini Nano Banana 3 的独立入口为 [$gemini-nano-banana-3-icodeeasy](../gemini-nano-banana-3-icodeeasy/SKILL.md)。使用 `generate`，每次生成一张 1024 × 1024 的 JPEG。选择该型号时只提交文字提示。
+
+支持参考图的模型可用 `--image-file` 或 `--image-url` 添加参考图，可重复。尺寸、比例、参考图上限按[对应模型的 API 参考](references/api.md)选择。
 
 单参考图的 FLUX 2 Pro、Max、Flex 默认做[本地参考图预处理](references/api.md#本地参考图预处理)。GPT Image Original 默认上传原图，用户明确要求缩小参考图时加 `--optimize-references`。用户说“不要压缩”或“原图直传”时直接加 `--keep-original`。遮罩参考图也用该选项。
 

@@ -48,6 +48,10 @@ python3 scripts/generate_image.py generate --model gpt-image-2.5-sunburst-origin
 
 两款 2.6 Original 可用 GIF 脚本生成动画，见 [GIF 参数和示例](image26-gif.md#image-26-original-gif)。接口契约见 [iCodeEasy 图片生成 API](https://icodeeasy.cc/docs/image-generation/#gpt-image-original)。
 
+## Gemini Nano Banana 3
+
+模型 ID 为 `gemini-nano-banana-3`。用 `generate` 提交文字提示，每次生成一张 1K（1024 × 1024）、1:1 的 JPEG。CLI 默认填入这些固定参数，显式传 `--resolution 1k` 和 `--aspect-ratio 1:1` 也可以。响应返回图片 URL。 [模型详情与当前价格](https://icodeeasy.ai/models/gemini-nano-banana-3/)
+
 ## Seedream
 
 文生图和参考图生图都用 `generate`。脚本发送 `image_size`、`aspect_ratio`；参考图使用 `image_input`。

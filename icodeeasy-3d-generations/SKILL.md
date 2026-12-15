@@ -51,4 +51,4 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py downl
 
 交付时提供下载文件的本地绝对路径、实际型号和已返回的最终费用。仅在实际打开或渲染检查后描述模型的外观、拓扑或游戏可用性。
 
-[官方 3D API 文档](https://icodeeasy.ai/docs/3d-generation/)
+[3D 生成 API](https://icodeeasy.ai/docs/3d-generation/?utm_source=icodeeasy_skills&utm_medium=owned) · [3D 计费规格](https://icodeeasy.ai/pricing/?utm_source=icodeeasy_skills&utm_medium=owned)

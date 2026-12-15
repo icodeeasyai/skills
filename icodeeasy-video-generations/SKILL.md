@@ -31,3 +31,5 @@ python3 scripts/doubao_seedance_2_5.py run \
 ```
 
 If submission status is uncertain, retain the task ID and idempotency key, then retry only with the same `--idempotency-key`. Read [references/api.md](references/api.md) for task lifecycle, idempotency, and error handling.
+
+[Video API and task lifecycle](https://icodeeasy.ai/en/docs/video-generation/?utm_source=icodeeasy_skills&utm_medium=owned) · [Video rates](https://icodeeasy.ai/en/pricing/?utm_source=icodeeasy_skills&utm_medium=owned)

@@ -49,7 +49,7 @@ Run these commands from the repository root with Python 3. Each prints a request
 | ElevenLabs Sound Effects v3 · 5 s | [Pricing](https://icodeeasy.ai/en/models/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API reference](https://icodeeasy.ai/en/docs/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned) |
 
 ```bash
-python3 icodeeasy-image-generations/scripts/generate_image26.py generate --model gpt-image-2.6-sunburst --prompt "Blue ceramic cup by a rainy window" --json --dry-run
+python3 icodeeasy-image-generations/scripts/generate_image26.py generate --base-url https://api.icodeeasy.ai --model gpt-image-2.6-sunburst --prompt "Blue ceramic cup by a rainy window" --json --dry-run
 python3 icodeeasy-video-generations/scripts/doubao_seedance_2_5_flash.py --json run --prompt "Slow push toward a steaming blue cup by a rainy window" --ratio 16:9 --duration 6 --output ./out/cup.mp4 --dry-run
 python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-sfx-v3 --text "Soft rain tapping against a window" --duration-seconds 5 --loop --dry-run
 ```

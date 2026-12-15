@@ -73,10 +73,23 @@ class PublicLinks(unittest.TestCase):
                 with self.subTest(skill=skill):
                     body = (ROOT / skill / "SKILL.md").read_text(encoding="utf-8")
                     links = re.findall(r"\]\((https://icodeeasy\.ai/[^)]+)\)", body)
+                    if skill.startswith("novelai-"):
+                        expected.add(f"https://icodeeasy.ai/docs/novelai/{SOURCE}")
                     if skill.startswith("eleven"):
                         self.assertEqual(set(links), {url.replace(".ai/", ".ai/en/") for url in expected})
                     else:
                         self.assertEqual(set(links), expected)
+
+    def test_shared_runners_link_to_public_guides(self):
+        for runner, prefix, guide in [
+            ("icodeeasy-image-generations", "", "image-generation"),
+            ("icodeeasy-video-generations", "/en", "video-generation"),
+            ("icodeeasy-3d-generations", "", "3d-generation"),
+            ("elevenlabs-audio-icodeeasy", "/en", "speech-generation"),
+        ]:
+            body = (ROOT / runner / "SKILL.md").read_text(encoding="utf-8")
+            for path in (f"/docs/{guide}/", "/pricing/"):
+                self.assertIn(f"](https://icodeeasy.ai{prefix}{path}{SOURCE})", body, runner)
 
     def test_readme_examples(self):
         for filename, prefix in (("README.md", ""), ("README.en.md", "/en")):

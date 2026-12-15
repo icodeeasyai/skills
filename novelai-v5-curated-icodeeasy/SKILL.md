@@ -42,4 +42,4 @@ V5 Curated 的编辑使用图生图，蒙版重绘当前不可用。
 
 详见 [模型 API 文档](https://icodeeasy.ai/docs/model-nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned)。
 
-[查看价格](https://icodeeasy.ai/models/nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned#playground)
+[四款 NovelAI 的差异与估价示例](https://icodeeasy.ai/docs/novelai/?utm_source=icodeeasy_skills&utm_medium=owned) · [查看价格](https://icodeeasy.ai/models/nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

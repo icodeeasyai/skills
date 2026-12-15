@@ -1,6 +1,6 @@
 # iCodeEasy Images API 参考
 
-依据：[iCodeEasy 图片生成 API](https://icodeeasy.cc/docs/zh/image-generation.md)。脚本默认使用 `https://jp.icodeeasy.cc`；也可通过 `--base-url` 选 `https://api.icodeeasy.cc` 或 `https://sg.icodeeasy.cc`。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。
+[iCodeEasy 图片生成 API](https://icodeeasy.ai/docs/image-generation/?utm_source=icodeeasy_skills&utm_medium=owned) 的主地址为 `https://api.icodeeasy.ai`，备用地址为 `https://jp.icodeeasy.ai`、`https://us.icodeeasy.ai`、`https://sg.icodeeasy.ai` 和 `https://hk.icodeeasy.ai`。脚本默认使用 `https://jp.icodeeasy.cc`，可通过 `--base-url` 选择以上任一地址。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。
 
 - `generate` → `POST /v1/images/generations`。
 - `edit` → `POST /v1/images/edits`，用于 GPT Image 参考图编辑。

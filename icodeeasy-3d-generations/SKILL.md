@@ -7,13 +7,15 @@ description: Use for iCodeEasy 3D model discovery, quoting, or task recovery, or
 
 使用 [3D 任务脚本](scripts/model3d_task.py) 查询模型、报价、生成并下载 3D 文件。将脚本路径解析为绝对路径，从用户项目目录执行。用 `models` 核对用户指定的模型 ID 与可用参数。
 
-认证依次读取 `ICODEEASY_API_KEY`、`OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。使用账户 API Key，模型专用 Key 会返回 `403`。默认 API 为 `https://api.icodeeasy.ai`，备用域名为 `https://jp.icodeeasy.ai` 和 `https://sg.icodeeasy.ai`。不要输出或写入密钥。
+认证依次读取 `ICODEEASY_API_KEY`、`OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。使用账户 API Key，模型专用 Key 会返回 `403`。默认 API 为 `https://api.icodeeasy.ai`，备用域名为 `https://jp.icodeeasy.ai`、`https://us.icodeeasy.ai`、`https://sg.icodeeasy.ai` 和 `https://hk.icodeeasy.ai`。不要输出或写入密钥。
 
 ## 选择输入与报价
 
-先运行 `models`，从响应的 `data` 查询当前模型与输入模式。JSON 生成请求包含 `model`，并从 `prompt`、`image_url`、`image_base64`、`image_views` 中选择一种输入。文字最多 1024 个 Unicode 字符，图片 URL 使用公开可访问的 HTTPS 地址。
+先运行 `models`，从响应的 `data` 查询当前模型与输入模式。JSON 生成请求包含 `model`。除下方的草图模式外，从 `prompt`、`image_url`、`image_base64`、`image_views` 中选择一种输入。文字最多 1024 个 Unicode 字符，图片 URL 使用公开可访问的 HTTPS 地址。
 
-先创建 `./out/models/`，把请求保存到其中的 JSON 文件。`--request -` 也可从标准输入读取。`--image-file` 会读取本地 PNG/JPEG，使用它时请求 JSON 只保留型号、纹理及选项，省略其他输入字段。Base64 解码后的图片最多 60 MiB。完整图片和模型限制见对应官方文档。
+先创建 `./out/models/`，把请求保存到其中的 JSON 文件。`--request -` 也可从标准输入读取。`--image-file` 会读取本地 PNG/JPEG，使用它时省略 JSON 中的图片字段。除草图模式外也省略 `prompt`。Base64 解码后的图片最多 60 MiB。完整图片和模型限制见对应官方文档。
+
+[混元 3D 3.0](../hunyuan-3d-3-0-icodeeasy/SKILL.md) 的 `options.generate_type` 为 `Sketch` 时，需要一张草图，任选 `image_url`、`image_base64` 或 `--image-file`。可以保留文字提示词 `prompt`，报价模式为 `image`。使用本地草图时，报价、预检和生成都传入相同的 `--image-file`。
 
 ```bash
 python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py models

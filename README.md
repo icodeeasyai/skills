@@ -38,7 +38,7 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 
 切回旧版 Codex 安装目录时，设置 `ICODEEASY_SKILLS_DIR="$HOME/.codex/skills"`。安装或更新后，重新启动所用客户端并开始新聊天。下面的 `$skill-name` 示例用于 Codex，在 Claude Code 中使用 `/skill-name`，后面的生成要求相同。
 
-## 离线预览三种请求
+## 离线预览请求
 
 在仓库根目录用 Python 3 运行以下命令。预检只打印请求，不联网，无需 API Key。实际生成会收费，请先核对型号和计费条件。
 
@@ -55,6 +55,8 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 ```
 
 [雨窗咖啡馆示例项目](examples/README.md)把同一只蓝陶杯用于图片、短片、雨声音效和 3D 道具。下载完整仓库后运行 `python3 examples/preview.py`，离线核对画幅和时长。另有三款语音模型的[试听、费用与耗时对比](https://icodeeasy.ai/docs/model-comparison/?utm_source=icodeeasy_skills&utm_medium=owned)，可离线复核同一段旁白的请求参数。
+
+用 `python3 examples/preview.py sketch` 离线预览[混元 3D 3.0 草图加提示词](examples/README.md#sketch)的请求。提交自己的图片前，可先查看[价格](https://icodeeasy.ai/models/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)和 [API 参数](https://icodeeasy.ai/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned)。
 
 ## Skills
 
@@ -133,6 +135,7 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
 | 模型 | Skill |
 | --- | --- |
 | 混元 3D 3.1 | [hunyuan-3d-3-1-icodeeasy](hunyuan-3d-3-1-icodeeasy/SKILL.md) |
+| 混元 3D 3.0 | [hunyuan-3d-3-0-icodeeasy](hunyuan-3d-3-0-icodeeasy/SKILL.md) |
 | 混元 3D Express | [hunyuan-3d-express-icodeeasy](hunyuan-3d-express-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
@@ -155,7 +158,7 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
   set -- icodeeasy-3d-generations icodeeasy-video-generations \
-         hunyuan-3d-3-1-icodeeasy hunyuan-3d-express-icodeeasy \
+         hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy \
          tripo-h3-1-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
          seedance-2-5-icodeeasy seedance-2-5-flash-icodeeasy \
          seedance-2-0-icodeeasy seedance-2-0-fast-icodeeasy seedance-2-0-mini-icodeeasy \

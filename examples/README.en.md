@@ -21,6 +21,14 @@ Each field in the output contains a request body. Check these defaults before pl
 | `audio` | [ElevenLabs Sound Effects v3](../elevenlabs-sfx-v3-icodeeasy/SKILL.md) | `duration_seconds` matches the shot and `loop` is true |
 | `mesh` | [Hunyuan 3D 3.1](../hunyuan-3d-3-1-icodeeasy/SKILL.md) | `texture` is false and the prompt describes only the cup, leaving out the table and window |
 
+## Sketch
+
+```bash
+python3 examples/preview.py sketch
+```
+
+[Hunyuan 3D 3.0](../hunyuan-3d-3-0-icodeeasy/SKILL.md) uses one sketch and an optional prompt. The preview pairs a sample URL with the cup description. It never downloads an image. Replace the `example.com` placeholder with a public HTTPS URL for your own sketch before quoting or submitting. For a local PNG or JPEG, remove `image_url` and pass `--image-file` to the shared 3D script for both steps. The [API guide](https://icodeeasy.ai/en/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned) explains how to quote this request in `image` mode.
+
 ## Reframe for a vertical clip
 
 ```bash

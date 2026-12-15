@@ -1,4 +1,4 @@
-"""Preview a rainy café scene using the four skills' offline request builders."""
+"""Preview a rainy café scene using offline request builders."""
 
 import argparse
 import json
@@ -35,7 +35,7 @@ def image(variant, ratio):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["all", "image", "video", "audio", "mesh", "compare"],
+    parser.add_argument("task", choices=["all", "image", "video", "audio", "mesh", "sketch", "compare"],
                         nargs="?", default="all")
     parser.add_argument("--seconds", type=int, choices=range(4, 31), default=6, metavar="4–30")
     parser.add_argument("--ratio", choices=["16:9", "9:16", "1:1"], default="16:9")
@@ -63,6 +63,12 @@ def main():
         scene["mesh"] = dry_run(
             "icodeeasy-3d-generations/scripts/model3d_task.py", "run", "--request", "-",
             request={"model": "hy-3d-3.1", "prompt": SUBJECT, "texture": False},
+        )
+    if args.task == "sketch":
+        scene["sketch"] = dry_run(
+            "icodeeasy-3d-generations/scripts/model3d_task.py", "run", "--request", "-",
+            request={"model": "hy-3d-3.0", "texture": False, "options": {"generate_type": "Sketch"},
+                     "image_url": "https://example.com/cup-sketch.png", "prompt": SUBJECT},
         )
     print(json.dumps(scene, indent=2, ensure_ascii=False))
 

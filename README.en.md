@@ -38,7 +38,7 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 
 To return to the older Codex installation directory, set `ICODEEASY_SKILLS_DIR="$HOME/.codex/skills"`. Restart your client and begin a new chat after installation or updates. The `$skill-name` examples below use Codex syntax. In Claude Code, use `/skill-name` with the same generation request.
 
-## Preview three requests offline
+## Preview requests offline
 
 Run these commands from the repository root with Python 3. Each prints a request without sending it. No key is needed. Review the model and billable settings before requesting generation.
 
@@ -55,6 +55,8 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 ```
 
 Build a [rainy café scene](examples/README.en.md) with a still, a short video, a rain loop and a 3D prop. Run `python3 examples/preview.py` from the full repository to check timing and framing offline. Listen to three recordings and reproduce the request bodies in the [speech cost and latency comparison](https://icodeeasy.ai/en/docs/model-comparison/?utm_source=icodeeasy_skills&utm_medium=owned).
+
+Preview [a Hunyuan 3D 3.0 sketch with a prompt](examples/README.en.md#sketch) offline with `python3 examples/preview.py sketch`. Check [pricing](https://icodeeasy.ai/en/models/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) and the [API reference](https://icodeeasy.ai/en/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned) before submitting your own image.
 
 ## Skills
 
@@ -133,6 +135,7 @@ The general [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) 
 | Model | Skill |
 | --- | --- |
 | Hunyuan 3D 3.1 | [hunyuan-3d-3-1-icodeeasy](hunyuan-3d-3-1-icodeeasy/SKILL.md) |
+| Hunyuan 3D 3.0 | [hunyuan-3d-3-0-icodeeasy](hunyuan-3d-3-0-icodeeasy/SKILL.md) |
 | Hunyuan 3D Express | [hunyuan-3d-express-icodeeasy](hunyuan-3d-express-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
@@ -155,7 +158,7 @@ Install or update the model skills and their shared scripts with the command bel
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
   set -- icodeeasy-3d-generations icodeeasy-video-generations \
-         hunyuan-3d-3-1-icodeeasy hunyuan-3d-express-icodeeasy \
+         hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy \
          tripo-h3-1-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
          seedance-2-5-icodeeasy seedance-2-5-flash-icodeeasy \
          seedance-2-0-icodeeasy seedance-2-0-fast-icodeeasy seedance-2-0-mini-icodeeasy \

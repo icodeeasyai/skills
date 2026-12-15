@@ -81,6 +81,14 @@ class AudioSkillTests(unittest.TestCase):
                     request["text"] = TEXT
                 self.assertEqual(data["request"], request)
 
+    def test_official_backup_hosts_in_dry_run(self):
+        for region in ("jp", "us", "sg", "hk"):
+            host = f"{region}.icodeeasy.ai"
+            with self.subTest(host=host):
+                result = run_cli("--model", "eleven-v3", "--text", TEXT, "--host", host, "--dry-run")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["url"], f"https://{host}{SPEECH}")
+
     def test_missing_confirmation_or_key_prevents_paid_request(self):
         result = run_cli("--model", "eleven-v3", "--text", TEXT)
         self.assertEqual(result.returncode, 2)

@@ -13,7 +13,7 @@ description: Use when the user requests text-to-speech on iCodeEasy with the exa
 
 ## 合成并保存
 
-从环境读取 `ICODEEASY_API_KEY`。认证只发往 `api.icodeeasy.ai` 或官方备用域名 `jp.icodeeasy.ai`、`sg.icodeeasy.ai`。替换样例原文时，用 JSON 编码器处理引号和换行。
+从环境读取 `ICODEEASY_API_KEY`。认证只发往 `api.icodeeasy.ai` 或官方备用域名 `jp.icodeeasy.ai`、`us.icodeeasy.ai`、`sg.icodeeasy.ai`、`hk.icodeeasy.ai`。替换样例原文时，用 JSON 编码器处理引号和换行。
 
 ```bash
 (

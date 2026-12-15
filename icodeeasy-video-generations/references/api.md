@@ -4,7 +4,7 @@
 
 Commands use `ICODEEASY_API_KEY`, falling back to `OPENAI_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. A network `create` or `run` requires `--confirm-paid`; use `--dry-run` first if authorization is absent or the payload needs review. Never print, commit, or otherwise expose credentials.
 
-The default API base is `https://api.icodeeasy.ai`. `--base-url` accepts the official backup domains and the legacy `.cc` API domains. A custom base requires `--trust-custom-base-url`. The scripts accept public HTTPS reference media only.
+The default API base is `https://api.icodeeasy.ai`. Use `--base-url` to switch to `https://jp.icodeeasy.ai`, `https://us.icodeeasy.ai`, `https://sg.icodeeasy.ai`, or `https://hk.icodeeasy.ai`. The existing legacy `.cc` API domains remain available. A custom base requires `--trust-custom-base-url`. The scripts accept public HTTPS reference media only.
 
 ## Select a model command
 

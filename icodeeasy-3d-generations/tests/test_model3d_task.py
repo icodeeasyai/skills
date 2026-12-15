@@ -11,6 +11,8 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -106,6 +108,75 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(result["payload"]["model"], "hy-3d-3.1")
         self.assertEqual(result["idempotency_key"], "known-key")
         self.assertEqual(result["url"], "https://api.icodeeasy.ai/v1/3d/generations")
+
+    def test_installed_hy30_sketch_example_runs_offline(self):
+        skill = "hunyuan-3d-3-0-icodeeasy"
+        installed = self.root / "skills"
+        for name in (skill, "icodeeasy-3d-generations"):
+            shutil.copytree(SCRIPT.parents[2] / name, installed / name)
+        body = (installed / skill / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(f"name: {skill}\n", body)
+        sample = re.search(r"```json\n(.*?)\n```", body, re.DOTALL)[1]
+        command = re.search(r"```bash\n(.*?)\n```", body, re.DOTALL)[1]
+        _, script, *args = shlex.split(command.replace("\\\n", " "))
+        self.assertIn("--dry-run", args)
+        self.assertNotIn("--confirm-paid", args)
+        runner = installed / Path(script).relative_to("/absolute/path/to")
+        (self.root / "out/models").mkdir(parents=True)
+        (self.root / "out/models/cup.json").write_text(sample, encoding="utf-8")
+        (self.root / "cup.png").write_bytes(PNG)
+        output = subprocess.check_output([sys.executable, str(runner), *args], env={}, cwd=self.root)
+        payload = json.loads(output)["payload"]
+        self.assertEqual(payload["model"], "hy-3d-3.0")
+        self.assertEqual(payload["options"], {"generate_type": "Sketch"})
+        self.assertEqual(payload["image_base64"], "<base64 image>")
+        self.assertEqual(payload["prompt"], json.loads(sample)["prompt"])
+
+    def test_hy30_sketch_quote_and_create_use_one_image_and_optional_prompt(self):
+        image = self.root / "sketch.png"
+        image.write_bytes(PNG)
+        encoded = base64.b64encode(PNG).decode("ascii")
+        settings = {"model": "hy-3d-3.0", "texture": False, "options": {"generate_type": "Sketch"}}
+        with fake_api() as (root, requests, _):
+            for source, extra in [
+                ({"image_url": "https://example.com/cup.png"}, []),
+                ({"image_base64": encoded}, []),
+                ({}, ["--image-file", str(image)]),
+            ]:
+                for description in ({}, {"prompt": "Round ceramic cup"}):
+                    with self.subTest(source=list(source), prompt=bool(description)):
+                        payload = {**settings, **source, **description}
+                        self.request.write_text(json.dumps(payload))
+                        args = ["--request", str(self.request), *extra]
+                        code, result, _ = invoke(["quote", *args], root=root)
+                        self.assertEqual(code, 0, result)
+                        self.assertEqual(requests[-1][3], {**settings, "mode": "image"})
+                        code, result, _ = invoke(["create", *args, "--confirm-paid"], root=root)
+                        self.assertEqual(code, 0, result)
+                        expected = {**payload, "image_base64": encoded} if extra else payload
+                        self.assertEqual(requests[-1][3], expected)
+
+    def test_hy30_sketch_rejects_missing_or_multiple_images_and_limits_mixed_input(self):
+        sketch = {"model": "hy-3d-3.0", "options": {"generate_type": "Sketch"}}
+        url = "https://example.com/cup.png"
+        image = self.root / "sketch.png"
+        image.write_bytes(PNG)
+        for fields, extra in [
+            ({"prompt": "No image"}, []),
+            ({"image_url": "  "}, []),
+            ({"image_url": url, "prompt": ["cup"]}, []),
+            ({"image_url": url, "prompt": "茶" * 1025}, []),
+            ({"image_views": {"front": url, "back": url}}, []),
+            ({"image_url": url, "image_views": {}}, []),
+            ({"image_url": url, "image_base64": "AAAA"}, []),
+            ({"image_url": url}, ["--image-file", str(image)]),
+            ({"image_url": url, "prompt": "Too many", "options": {"generate_type": "Geometry"}}, []),
+            ({"image_url": url, "prompt": "Wrong model", "model": "hy-3d-3.1"}, []),
+        ]:
+            with self.subTest(fields=list(fields), file=bool(extra)):
+                self.request.write_text(json.dumps({**sketch, **fields}))
+                code, result, _ = invoke(["run", "--request", str(self.request), *extra, "--dry-run"])
+                self.assertEqual(code, 1, result)
 
     def test_local_image_quote_preserves_options_and_omits_image_bytes(self):
         self.request.write_text(json.dumps({"model": "tripo-p2", "texture": True, "options": {"delight": True}}))
@@ -303,6 +374,14 @@ class Model3DTaskTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join()
+
+    def test_official_backup_hosts_in_dry_run(self):
+        for region in ("jp", "us", "sg", "hk"):
+            root = f"https://{region}.icodeeasy.ai"
+            with self.subTest(root=root):
+                code, result, _ = invoke(["--base-url", root, "run", "--request", str(self.request), "--dry-run"])
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["url"], root + "/v1/3d/generations")
 
     def test_credentials_precedence_and_untrusted_origins(self):
         with patch.dict(os.environ, {"ICODEEASY_API_KEY": "account", "OPENAI_API_KEY": "openai", "ANTHROPIC_AUTH_TOKEN": "anthropic"}, clear=True):

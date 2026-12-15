@@ -16,7 +16,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 SOUND_EFFECTS = "elevenlabs-sfx-v3"
 TEXT_LIMITS = {"eleven-v3": 5000, "eleven-v4": 5000, "eleven-multilingual-v2": 10000, SOUND_EFFECTS: 450}
-HOSTS = ("api.icodeeasy.ai", "jp.icodeeasy.ai", "sg.icodeeasy.ai", "hk.icodeeasy.ai")
+HOSTS = ("api.icodeeasy.ai", "jp.icodeeasy.ai", "us.icodeeasy.ai", "sg.icodeeasy.ai", "hk.icodeeasy.ai")
 SPEECH_OPTIONS = ("voice", "stability", "language_code", "apply_text_normalization")
 MODEL_OPTIONS = {
     "eleven-v3": SPEECH_OPTIONS,

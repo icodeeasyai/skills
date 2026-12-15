@@ -25,7 +25,7 @@ from typing import Any, Callable, Mapping
 DEFAULT_BASE_URL = "https://api.icodeeasy.ai"
 OFFICIAL_HOSTS = frozenset(
     {
-        "api.icodeeasy.ai", "jp.icodeeasy.ai", "sg.icodeeasy.ai",
+        "api.icodeeasy.ai", "jp.icodeeasy.ai", "us.icodeeasy.ai", "sg.icodeeasy.ai", "hk.icodeeasy.ai",
         "api.icodeeasy.cc", "jp.icodeeasy.cc", "sg.icodeeasy.cc",
     }
 )

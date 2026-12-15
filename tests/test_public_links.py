@@ -58,6 +58,7 @@ CATALOG = [
     ("tripo-p1", "tripo-p1", False, ('tripo-p1-icodeeasy',)),
     ("tripo-p2", "tripo-p2", False, ('tripo-p2-icodeeasy',)),
     ("hy-3d-3-1", "hy-3d-3-1", False, ('hunyuan-3d-3-1-icodeeasy',)),
+    ("hy-3d-3-0", "hy-3d-3-0", False, ('hunyuan-3d-3-0-icodeeasy',)),
     ("hy-3d-express", "hy-3d-express", False, ('hunyuan-3d-express-icodeeasy',)),
 ]
 
@@ -95,7 +96,7 @@ class PublicLinks(unittest.TestCase):
         for filename, prefix in (("README.md", ""), ("README.en.md", "/en")):
             body = (ROOT / filename).read_text(encoding="utf-8")
             for slug, guide, trial, skills in CATALOG:
-                if slug not in ("gpt-image-2-6-sunburst", "doubao-seedance-2-5-flash", "elevenlabs-sfx-v3"):
+                if slug not in ("gpt-image-2-6-sunburst", "doubao-seedance-2-5-flash", "elevenlabs-sfx-v3", "hy-3d-3-0"):
                     continue
                 model = f"https://icodeeasy.ai{prefix}/models/{slug}/{SOURCE}"
                 self.assertIn(f"]({model}#pricing)", body)

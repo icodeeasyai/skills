@@ -21,6 +21,14 @@ python3 examples/preview.py
 | `audio` | [ElevenLabs Sound Effects v3](../elevenlabs-sfx-v3-icodeeasy/SKILL.md) | `duration_seconds` 与视频时长相同，`loop` 为真 |
 | `mesh` | [混元 3D 3.1](../hunyuan-3d-3-1-icodeeasy/SKILL.md) | `texture` 为假，提示词只描述杯子，排除桌面和窗户 |
 
+## Sketch
+
+```bash
+python3 examples/preview.py sketch
+```
+
+[混元 3D 3.0](../hunyuan-3d-3-0-icodeeasy/SKILL.md) 接受一张草图，可附加提示词。预览把示例地址与蓝陶杯的描述放在同一份请求里，不会下载图片。报价和提交前，把 `example.com` 占位地址换成自己草图的公网 HTTPS 地址。使用本地 PNG 或 JPEG 时，删除 `image_url`，在共享 3D 脚本的报价和生成命令中都加上 `--image-file`。按 [API 指南](https://icodeeasy.ai/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned)使用 `image` 模式报价。
+
 ## 改成竖屏短片
 
 ```bash

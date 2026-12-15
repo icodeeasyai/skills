@@ -22,8 +22,11 @@ import urllib.request
 import uuid
 
 
-API_BASES = {"https://api.icodeeasy.ai", "https://jp.icodeeasy.ai", "https://sg.icodeeasy.ai",
-             "https://api.icodeeasy.cc", "https://jp.icodeeasy.cc", "https://sg.icodeeasy.cc"}
+API_BASES = {
+    "https://api.icodeeasy.ai", "https://jp.icodeeasy.ai", "https://us.icodeeasy.ai",
+    "https://sg.icodeeasy.ai", "https://hk.icodeeasy.ai",
+    "https://api.icodeeasy.cc", "https://jp.icodeeasy.cc", "https://sg.icodeeasy.cc",
+}
 INPUTS = ("prompt", "image_url", "image_base64", "image_views")
 TERMINAL = {"completed", "failed", "submission_unknown"}
 
@@ -119,8 +122,11 @@ def load_request(args):
             payload = json.load(source)
     if not isinstance(payload, dict) or not isinstance(payload.get("model"), str) or not payload["model"].strip():
         raise ValueError("request must be a JSON object containing model")
+    options = payload.get("options")
+    sketch = (payload["model"].strip() == "hy-3d-3.0" and isinstance(options, dict)
+              and options.get("generate_type") == "Sketch")
     if args.image_file:
-        if any(payload.get(field) for field in INPUTS):
+        if any(payload.get(field) for field in INPUTS if field != "prompt" or not sketch):
             raise ValueError("--image-file requires a request without another input")
         image = Path(args.image_file)
         if image.stat().st_size > 60 * 1024 * 1024:
@@ -129,6 +135,15 @@ def load_request(args):
         if not (content.startswith(b"\x89PNG\r\n\x1a\n") or content.startswith(b"\xff\xd8\xff")):
             raise ValueError("--image-file requires a PNG or JPEG")
         payload["image_base64"] = base64.b64encode(content).decode("ascii")
+    if sketch:
+        images = [payload[name] for name in ("image_url", "image_base64") if name in payload]
+        if ("image_views" in payload or len(images) != 1
+                or not isinstance(images[0], str) or not images[0].strip()):
+            raise ValueError("Sketch requires one image_url, image_base64, or --image-file and an optional prompt")
+        prompt = payload.get("prompt", "")
+        if not isinstance(prompt, str) or len(prompt.strip()) > 1024:
+            raise ValueError("Sketch prompt must be a string of at most 1024 characters")
+        return payload, "image"
     selected = [name for name in INPUTS if payload.get(name)]
     if len(selected) != 1:
         raise ValueError("provide exactly one of prompt, image_url, image_base64, or image_views")

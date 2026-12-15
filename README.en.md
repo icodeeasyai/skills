@@ -54,6 +54,8 @@ python3 icodeeasy-video-generations/scripts/doubao_seedance_2_5_flash.py --json 
 python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-sfx-v3 --text "Soft rain tapping against a window" --duration-seconds 5 --loop --dry-run
 ```
 
+Build a [rainy café scene](examples/README.en.md) with a still, a short video, a rain loop and a 3D prop. Run `python3 examples/preview.py` from the full repository to check timing and framing offline. Listen to three recordings and reproduce the request bodies in the [speech cost and latency comparison](https://icodeeasy.ai/en/docs/model-comparison/?utm_source=icodeeasy_skills&utm_medium=owned).
+
 ## Skills
 
 ### Image generation

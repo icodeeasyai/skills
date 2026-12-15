@@ -54,6 +54,8 @@ python3 icodeeasy-video-generations/scripts/doubao_seedance_2_5_flash.py --json 
 python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-sfx-v3 --text "Soft rain tapping against a window" --duration-seconds 5 --loop --dry-run
 ```
 
+[雨窗咖啡馆示例项目](examples/README.md)把同一只蓝陶杯用于图片、短片、雨声音效和 3D 道具。下载完整仓库后运行 `python3 examples/preview.py`，离线核对画幅和时长。另有三款语音模型的[试听、费用与耗时对比](https://icodeeasy.ai/docs/model-comparison/?utm_source=icodeeasy_skills&utm_medium=owned)，可离线复核同一段旁白的请求参数。
+
 ## Skills
 
 ### 图片生成

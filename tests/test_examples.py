@@ -1,0 +1,87 @@
+"""Smoke tests for the sample project. No credentials or generated media needed."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples"
+
+
+class OfflineExamples(unittest.TestCase):
+    def preview(self, *args, success=True, script="preview.py"):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(EXAMPLES / script), *args],
+                cwd=directory, env={"PATH": os.defpath}, text=True, capture_output=True,
+                timeout=30,
+            )
+            self.assertEqual(list(Path(directory).iterdir()), [])
+        if success:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(result.stdout)
+        return result.stderr
+
+    def test_rainy_window(self):
+        scene = self.preview()
+        self.assertEqual(set(scene), {"image", "video", "audio", "mesh"})
+        image, video, audio, mesh = [scene[k] for k in ("image", "video", "audio", "mesh")]
+        self.assertEqual(image["model"], "gpt-image-2.6-sunburst")
+        self.assertEqual((image["image_size"], image["output_format"]), ("1K", "png"))
+        self.assertEqual((image["aspect_ratio"], video["ratio"]), ("16:9", "16:9"))
+        self.assertEqual(video["model"], "doubao-seedance-2-5-flash")
+        self.assertEqual(video["resolution"], "480p")
+        self.assertFalse(video["generate_audio"])
+        self.assertEqual((video["duration"], audio["duration_seconds"]), (6, 6))
+        self.assertEqual(audio["model"], "elevenlabs-sfx-v3")
+        self.assertTrue(audio["loop"])
+        self.assertEqual(mesh["model"], "hy-3d-3.1")
+        self.assertFalse(mesh["texture"])
+        for task in (image, video, mesh):
+            self.assertIn("blue ceramic cup", task["prompt"])
+        self.assertNotIn("idempotency_key", mesh)
+
+    def test_controlled_image_pair(self):
+        scene = self.preview("compare", "--ratio", "1:1")
+        left, right = scene["sunburst"], scene["flare"]
+        self.assertEqual(left.pop("model"), "gpt-image-2.6-sunburst")
+        self.assertEqual(right.pop("model"), "gpt-image-2.6-flare")
+        self.assertEqual(left["aspect_ratio"], "1:1")
+        self.assertEqual(left, right)
+
+    def test_speech_comparison(self):
+        self.assertEqual(self.preview(script="speech.py"), [
+            {"model": model, "input": "The rain has stopped. The road ahead is clear. 雨停了。",
+             "voice": "Rachel", "response_format": "mp3"}
+            for model in ("eleven-multilingual-v2", "eleven-v3", "eleven-v4")
+        ])
+        self.assertIn("--confirm-paid", self.preview("--confirm-paid", script="speech.py", success=False))
+
+    def test_reframe_and_retime(self):
+        scene = self.preview("--seconds", "8", "--ratio", "9:16")
+        self.assertEqual(scene["image"]["aspect_ratio"], "9:16")
+        self.assertEqual(scene["video"]["ratio"], "9:16")
+        self.assertEqual(scene["video"]["duration"], 8)
+        self.assertEqual(scene["audio"]["duration_seconds"], 8)
+
+    def test_preview_only(self):
+        self.assertIn("--confirm-paid", self.preview("--confirm-paid", success=False))
+        self.assertIn("--seconds", self.preview("--seconds", "31", success=False))
+        self.assertEqual(list(self.preview("mesh")), ["mesh"])
+
+    def test_quickstart_and_comparison_links(self):
+        for filename, prefix in (("README.md", ""), ("README.en.md", "/en")):
+            main = (ROOT / filename).read_text(encoding="utf-8")
+            tutorial = (EXAMPLES / filename).read_text(encoding="utf-8")
+            self.assertIn(f"](examples/{filename})", main)
+            self.assertIn("python3 examples/speech.py", tutorial)
+            for body in (main, tutorial):
+                self.assertIn("python3 examples/preview.py", body)
+                self.assertIn(f"](https://icodeeasy.ai{prefix}/docs/model-comparison/"
+                              "?utm_source=icodeeasy_skills&utm_medium=owned)", body)

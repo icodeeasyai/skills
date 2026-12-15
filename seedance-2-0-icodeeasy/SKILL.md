@@ -22,3 +22,5 @@ python3 /absolute/path/to/icodeeasy-video-generations/scripts/doubao_seedance_2_
 ```
 
 保存任务 ID 和幂等键。等待或下载中断时，用 [video_task.py](../icodeeasy-video-generations/scripts/video_task.py) 的 `poll TASK_ID --wait` 或 `download TASK_ID --output PATH` 恢复同一任务。提交结果不明时使用原请求与原幂等键重试。完成后交付本地视频绝对路径和实际型号。认证和恢复细节见 [视频 skill API 参考](../icodeeasy-video-generations/references/api.md)。
+
+[查看价格](https://icodeeasy.ai/models/doubao-seedance-2-0/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-doubao-seedance-2-0/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/doubao-seedance-2-0/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

@@ -28,4 +28,4 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
 
 中断后用共享脚本的 `poll TASK_ID --wait` 或 `download TASK_ID --output PATH` 恢复原任务。交付实际型号与本地文件绝对路径。
 
-[模型 API 文档](https://icodeeasy.ai/docs/hy-3d-express/)
+[查看价格](https://icodeeasy.ai/models/hy-3d-express/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/hy-3d-express/?utm_source=icodeeasy_skills&utm_medium=owned)

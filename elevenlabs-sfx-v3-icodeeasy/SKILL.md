@@ -17,4 +17,6 @@ python3 /absolute/path/to/elevenlabs-audio-icodeeasy/scripts/generate_audio.py \
   --model elevenlabs-sfx-v3 --text "Soft rain on a wooden roof" --duration-seconds 5 --loop --dry-run
 ```
 
-After the user requests generation, replace `--dry-run` with `--confirm-paid`. The script reads `ICODEEASY_API_KEY` and saves the MP3 under `out/audio/` by default. Use `--output` for a new `.mp3` path. Return the saved path to the user. Check usage before resubmitting after a timeout or disconnect. [Model API](https://icodeeasy.ai/docs/elevenlabs-sfx-v3/)
+After the user requests generation, replace `--dry-run` with `--confirm-paid`. The script reads `ICODEEASY_API_KEY` and saves the MP3 under `out/audio/` by default. Use `--output` for a new `.mp3` path. Return the saved path to the user. Check usage before resubmitting after a timeout or disconnect. [API reference](https://icodeeasy.ai/en/docs/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned)
+
+[Pricing](https://icodeeasy.ai/en/models/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)

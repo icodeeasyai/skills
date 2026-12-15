@@ -38,6 +38,22 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 
 To return to the older Codex installation directory, set `ICODEEASY_SKILLS_DIR="$HOME/.codex/skills"`. Restart your client and begin a new chat after installation or updates. The `$skill-name` examples below use Codex syntax. In Claude Code, use `/skill-name` with the same generation request.
 
+## Preview three requests offline
+
+Run these commands from the repository root with Python 3. Each prints a request without sending it. No key is needed. Review the model and billable settings before requesting generation.
+
+| Example | Model resources |
+| --- | --- |
+| Image 2.6 Sunburst · 1K PNG | [Pricing](https://icodeeasy.ai/en/models/gpt-image-2-6-sunburst/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API reference](https://icodeeasy.ai/en/docs/model-gpt-image-2-6-sunburst/?utm_source=icodeeasy_skills&utm_medium=owned) · [Try online](https://icodeeasy.ai/en/models/gpt-image-2-6-sunburst/?utm_source=icodeeasy_skills&utm_medium=owned#playground) |
+| Seedance 2.5 Flash · 6 s | [Pricing](https://icodeeasy.ai/en/models/doubao-seedance-2-5-flash/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API reference](https://icodeeasy.ai/en/docs/model-doubao-seedance-2-5-flash/?utm_source=icodeeasy_skills&utm_medium=owned) · [Try online](https://icodeeasy.ai/en/models/doubao-seedance-2-5-flash/?utm_source=icodeeasy_skills&utm_medium=owned#playground) |
+| ElevenLabs Sound Effects v3 · 5 s | [Pricing](https://icodeeasy.ai/en/models/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API reference](https://icodeeasy.ai/en/docs/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned) |
+
+```bash
+python3 icodeeasy-image-generations/scripts/generate_image26.py generate --model gpt-image-2.6-sunburst --prompt "Blue ceramic cup by a rainy window" --json --dry-run
+python3 icodeeasy-video-generations/scripts/doubao_seedance_2_5_flash.py --json run --prompt "Slow push toward a steaming blue cup by a rainy window" --ratio 16:9 --duration 6 --output ./out/cup.mp4 --dry-run
+python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-sfx-v3 --text "Soft rain tapping against a window" --duration-seconds 5 --loop --dry-run
+```
+
 ## Skills
 
 ### Image generation

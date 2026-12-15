@@ -17,3 +17,5 @@ python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py 
 ```
 
 用户明确要求生图时可调用 API。仅查看参数可加 `--dry-run` 离线检查。成功后展示本地绝对路径并注明型号。已有任务 ID 时，用同一脚本的 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复原任务。尺寸、比例和参考图限制见 [FLUX API 参考](../icodeeasy-image-generations/references/api.md#flux)。
+
+[查看价格](https://icodeeasy.ai/models/flux-3-image/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-flux-3-image/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/flux-3-image/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

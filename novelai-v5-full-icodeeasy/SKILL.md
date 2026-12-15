@@ -40,4 +40,6 @@ JSON
 - 要直接接收 SSE，在 JSON 提交 `"stream": true`，或在 multipart 提交 `stream=true`。用 `curl --no-buffer` 等客户端读取，并保存事件中的 `task_id`。生成和编辑流都提供任务状态和最终结果。 断线后用 `GET /v1/images/tasks/{task_id}/events` 或轮询恢复原任务。初次提交超时且未取得任务 ID 时，先查用量记录，再决定是否重试。
 - 用匿名 GET 下载最终图片到项目 `out/images/`，展示本地路径和实际型号。把长期有效的结果链接当作敏感信息处理。
 
-完整参数见 [NovelAI API 文档](https://icodeeasy.ai/docs/image-generation/#novelai-images)。
+详见 [模型 API 文档](https://icodeeasy.ai/docs/model-nai-diffusion-5-full/?utm_source=icodeeasy_skills&utm_medium=owned)。
+
+[查看价格](https://icodeeasy.ai/models/nai-diffusion-5-full/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/nai-diffusion-5-full/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

@@ -50,3 +50,5 @@ python3 scripts/generate_image.py edit \
 - 图片链接长期有效，按持有链接即可访问的敏感信息处理。仅在用户需要时提供完整链接。
 
 参数、模型变体和恢复命令见 [API 参考](references/api.md)。
+
+[查看价格](https://icodeeasy.ai/models/gpt-image-2/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-gpt-image-2/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/gpt-image-2/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

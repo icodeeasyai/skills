@@ -101,4 +101,6 @@ while IFS=$'\t' read -r index url; do
 done <<< "$tracks"
 ```
 
-交付本地音频路径及查询响应中的 `data.version`。完整参数见 [Suno API 文档](https://icodeeasy.ai/docs/music-generation/)。
+交付本地音频路径及查询响应中的 `data.version`。详见 [模型 API 文档](https://icodeeasy.ai/docs/music-generation/?utm_source=icodeeasy_skills&utm_medium=owned)。
+
+[查看价格](https://icodeeasy.ai/models/suno/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/suno/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

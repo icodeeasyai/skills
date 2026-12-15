@@ -17,3 +17,5 @@ python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py 
 ```
 
 用户明确要求生成时可调用付费 API。只需检查请求时追加 `--dry-run`。生成后展示本地绝对路径并注明模型。已有任务 ID 时用 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复同一任务。
+
+[查看价格](https://icodeeasy.ai/models/seedream-5-0-flash/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-seedream-5-0-flash/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/seedream-5-0-flash/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

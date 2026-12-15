@@ -20,3 +20,5 @@ python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py 
 ```
 
 用户明确要求生成或编辑图片时提交请求。用 `--dry-run --json` 可离线预检。完成后展示本地图片的绝对路径并注明模型。等待或下载中断时，用同一脚本的 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复任务。
+
+[查看价格](https://icodeeasy.ai/models/gpt-image-2-6-flare-original/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-gpt-image-2-6-flare-original/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/gpt-image-2-6-flare-original/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

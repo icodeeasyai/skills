@@ -38,6 +38,22 @@ export ICODEEASY_SKILLS_DIR="$HOME/.claude/skills"
 
 切回旧版 Codex 安装目录时，设置 `ICODEEASY_SKILLS_DIR="$HOME/.codex/skills"`。安装或更新后，重新启动所用客户端并开始新聊天。下面的 `$skill-name` 示例用于 Codex，在 Claude Code 中使用 `/skill-name`，后面的生成要求相同。
 
+## 离线预览三种请求
+
+在仓库根目录用 Python 3 运行以下命令。预检只打印请求，不联网，无需 API Key。实际生成会收费，请先核对型号和计费条件。
+
+| 示例 | 模型资料 |
+| --- | --- |
+| Image 2.6 Sunburst · 1K PNG | [查看价格](https://icodeeasy.ai/models/gpt-image-2-6-sunburst/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-gpt-image-2-6-sunburst/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/gpt-image-2-6-sunburst/?utm_source=icodeeasy_skills&utm_medium=owned#playground) |
+| Seedance 2.5 Flash · 6 s | [查看价格](https://icodeeasy.ai/models/doubao-seedance-2-5-flash/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-doubao-seedance-2-5-flash/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/doubao-seedance-2-5-flash/?utm_source=icodeeasy_skills&utm_medium=owned#playground) |
+| ElevenLabs Sound Effects v3 · 5 s | [查看价格](https://icodeeasy.ai/models/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/elevenlabs-sfx-v3/?utm_source=icodeeasy_skills&utm_medium=owned) |
+
+```bash
+python3 icodeeasy-image-generations/scripts/generate_image26.py generate --model gpt-image-2.6-sunburst --prompt "Blue ceramic cup by a rainy window" --json --dry-run
+python3 icodeeasy-video-generations/scripts/doubao_seedance_2_5_flash.py --json run --prompt "Slow push toward a steaming blue cup by a rainy window" --ratio 16:9 --duration 6 --output ./out/cup.mp4 --dry-run
+python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-sfx-v3 --text "Soft rain tapping against a window" --duration-seconds 5 --loop --dry-run
+```
+
 ## Skills
 
 ### 图片生成

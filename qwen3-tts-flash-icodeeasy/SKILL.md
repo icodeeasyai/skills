@@ -5,7 +5,7 @@ description: Use when the user requests text-to-speech on iCodeEasy with the exa
 
 # Qwen3 TTS Flash via iCodeEasy
 
-向 `POST /v1/audio/speech` 发送 JSON，固定使用 `model` 为 `qwen3-tts-flash`。把用户想朗读的原文填入 `input`。用户已要求生成语音时才提交付费请求，只咨询用法时提供说明。费用按实际计费字符数结算。 [价格表](https://icodeeasy.ai/pricing/)
+向 `POST /v1/audio/speech` 发送 JSON，固定使用 `model` 为 `qwen3-tts-flash`。把用户想朗读的原文填入 `input`。用户已要求生成语音时才提交付费请求，只咨询用法时提供说明。费用按实际计费字符数结算。 [查看价格](https://icodeeasy.ai/models/qwen3-tts-flash/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)
 
 - `input` 不能为空。最多 600 个 Unicode 字符。完整 JSON 请求体最多 16 KiB。文本超过限额时，按句分段，逐段检查序列化后的 UTF-8 请求大小。
 - `voice` 默认是 `Cherry`。仅在用户指定了此模型兼容的音色时替换默认值。
@@ -41,4 +41,4 @@ JSON
 )
 ```
 
-每次调用会在 `out/audio/` 下生成独立目录。分段合成时保持音色和格式一致，按原文顺序交付各段音频。更改格式时同步修改请求、检查的响应类型和文件扩展名。失败时用 HTTP 状态和 `X-Request-Id` 排查。提交超时或断线时，先从用量记录确认是否已结算，再决定是否重新提交。 [模型 API 文档](https://icodeeasy.ai/docs/qwen3-tts-flash/)
+每次调用会在 `out/audio/` 下生成独立目录。分段合成时保持音色和格式一致，按原文顺序交付各段音频。更改格式时同步修改请求、检查的响应类型和文件扩展名。失败时用 HTTP 状态和 `X-Request-Id` 排查。提交超时或断线时，先从用量记录确认是否已结算，再决定是否重新提交。 [API 参数](https://icodeeasy.ai/docs/qwen3-tts-flash/?utm_source=icodeeasy_skills&utm_medium=owned)

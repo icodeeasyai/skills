@@ -74,6 +74,21 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 | Image 2.5 Original 静态图片 | [Flare](image25-flare-original-icodeeasy/SKILL.md) · [Sunburst](image25-sunburst-original-icodeeasy/SKILL.md) |
 | Image 2.6 Original 静态图片 | [Flare](image26-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-sunburst-original-icodeeasy/SKILL.md) |
 | Image 2.6 Original GIF | [Flare](image26-gif-flare-original-icodeeasy/SKILL.md) · [Sunburst](image26-gif-sunburst-original-icodeeasy/SKILL.md) |
+| Muse Image | [muse-image-icodeeasy](muse-image-icodeeasy/SKILL.md) |
+| HY Image 3.5 Preview | [hy-image-v3-5-preview-icodeeasy](hy-image-v3-5-preview-icodeeasy/SKILL.md) |
+| Qwen Image 3.0 | [qwen-image-3-0-icodeeasy](qwen-image-3-0-icodeeasy/SKILL.md) |
+| Qwen Image 3.0 Pro | [qwen-image-3-0-pro-icodeeasy](qwen-image-3-0-pro-icodeeasy/SKILL.md) |
+| Grok Imagine 2.0 Fast | [grok-imagine-2-0-fast-icodeeasy](grok-imagine-2-0-fast-icodeeasy/SKILL.md) |
+| Grok Imagine 2.0 | [grok-imagine-image-2-0-icodeeasy](grok-imagine-image-2-0-icodeeasy/SKILL.md) |
+| Gemini 3.1 Flash Image Preview | [gemini-3-1-flash-image-preview-icodeeasy](gemini-3-1-flash-image-preview-icodeeasy/SKILL.md) |
+| Gemini 3.1 Flash Lite | [gemini-3-1-flash-lite-image-icodeeasy](gemini-3-1-flash-lite-image-icodeeasy/SKILL.md) |
+| Gemini 2.5 Flash Image | [gemini-2-5-flash-image-icodeeasy](gemini-2-5-flash-image-icodeeasy/SKILL.md) |
+| Grok Imagine 1.0 | [grok-imagine-1-0-icodeeasy](grok-imagine-1-0-icodeeasy/SKILL.md) |
+| Gemini 3 Pro Image Preview | [gemini-3-pro-image-preview-icodeeasy](gemini-3-pro-image-preview-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 2.1 | [gemini-nano-banana-2-1-icodeeasy](gemini-nano-banana-2-1-icodeeasy/SKILL.md) |
+| Midjourney | [midjourney-icodeeasy](midjourney-icodeeasy/SKILL.md) |
+| MiniMax H3 Image | [minimax-h3-image-icodeeasy](minimax-h3-image-icodeeasy/SKILL.md) |
+| MiniMax H3 Image Highspeed | [minimax-h3-image-highspeed-icodeeasy](minimax-h3-image-highspeed-icodeeasy/SKILL.md) |
 | Gemini Nano Banana 3 | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
@@ -92,7 +107,7 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 
 用 `$image26-sunburst-original-icodeeasy 画一张港湾水彩` 生成 Original PNG，或用 `$image26-gif-flare-original-icodeeasy 生成一盏轻轻摇晃的灯笼 GIF` 生成 Original GIF。五款 Original 均按实际用量结算。
 
-Gemini Nano Banana 3 每次从文字生成一张 1K 方形 JPEG。试试 `$gemini-nano-banana-3-icodeeasy 画一张海边灯塔`。
+Gemini Nano Banana 3 支持 1K、2K、4K、8K 文生图，1K 单图编辑，以及 1K 和 8K 透明 PNG。试试 `$gemini-nano-banana-3-icodeeasy 画一张海边灯塔`。
 
 以下命令会安装或更新所有图片与 GIF skill 及其共用脚本。下载和解包成功后才覆盖已有文件。
 
@@ -101,17 +116,30 @@ Gemini Nano Banana 3 每次从文字生成一张 1K 方形 JPEG。试试 `$gemin
   skills_dir="${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}"
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
+  set -- icodeeasy-image-generations image26-flare-icodeeasy image26-gif-flare-icodeeasy \
+         muse-image-icodeeasy hy-image-v3-5-preview-icodeeasy qwen-image-3-0-icodeeasy \
+         qwen-image-3-0-pro-icodeeasy grok-imagine-2-0-fast-icodeeasy grok-imagine-image-2-0-icodeeasy \
+         image2-icodeeasy image2-original-icodeeasy gemini-3-1-flash-image-preview-icodeeasy \
+         gemini-3-1-flash-lite-image-icodeeasy gemini-2-5-flash-image-icodeeasy grok-imagine-1-0-icodeeasy \
+         image25-flare-icodeeasy image25-flare-original-icodeeasy gemini-3-pro-image-preview-icodeeasy \
+         seedream-5-0-lite-icodeeasy image25-sunburst-icodeeasy image25-sunburst-original-icodeeasy \
+         image26-flare-original-icodeeasy image26-gif-flare-original-icodeeasy image26-sunburst-icodeeasy \
+         image26-gif-sunburst-icodeeasy image26-sunburst-original-icodeeasy image26-gif-sunburst-original-icodeeasy \
+         gemini-nano-banana-3-icodeeasy gemini-nano-banana-2-1-icodeeasy flux-2-pro-icodeeasy \
+         midjourney-icodeeasy novelai-v5-full-icodeeasy novelai-v5-curated-icodeeasy \
+         novelai-v4-5-full-icodeeasy novelai-v4-5-curated-icodeeasy seedream-5-5-icodeeasy \
+         seedream-5-0-flash-icodeeasy seedream-5-0-pro-icodeeasy seedream-4-5-icodeeasy \
+         seedream-4-0-icodeeasy minimax-h3-image-icodeeasy minimax-h3-image-highspeed-icodeeasy \
+         flux-2-max-icodeeasy flux-2-flex-icodeeasy flux-3-image-icodeeasy \
+         flux-3-image-klein-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
-  tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" &&
-  for skill_dir in "$update_dir"/skills-main/icodeeasy-image-generations \
-                   "$update_dir"/skills-main/gemini-nano-banana-3-icodeeasy \
-                   "$update_dir"/skills-main/image*-icodeeasy \
-                   "$update_dir"/skills-main/seedream*-icodeeasy \
-                   "$update_dir"/skills-main/flux*-icodeeasy \
-                   "$update_dir"/skills-main/novelai-v*-icodeeasy; do
-    skill_name=${skill_dir##*/}
+  tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
+  for skill_name do
+    test -f "$update_dir/skills-main/$skill_name/SKILL.md" || exit 1
+  done
+  for skill_name do
     mkdir -p "$skills_dir/$skill_name" &&
-    cp -R "$skill_dir/." "$skills_dir/$skill_name/" || exit 1
+    cp -R "$update_dir/skills-main/$skill_name/." "$skills_dir/$skill_name/" || exit 1
   done
 )
 ```
@@ -141,6 +169,32 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
 | Tripo H3.5 | [tripo-h3-5-icodeeasy](tripo-h3-5-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
 | Tripo P2 | [tripo-p2-icodeeasy](tripo-p2-icodeeasy/SKILL.md) |
+| Kling 4.0 Flash | [kling-v4-flash-icodeeasy](kling-v4-flash-icodeeasy/SKILL.md) |
+| Seedance 2.6 | [seedance-2-6-icodeeasy](seedance-2-6-icodeeasy/SKILL.md) |
+| Kling 2.6 | [kling-v2-6-icodeeasy](kling-v2-6-icodeeasy/SKILL.md) |
+| Kling 3.0 Turbo | [kling-3-0-turbo-icodeeasy](kling-3-0-turbo-icodeeasy/SKILL.md) |
+| Kling V3 | [kling-v3-icodeeasy](kling-v3-icodeeasy/SKILL.md) |
+| Kling V3 Omni | [kling-v3-omni-icodeeasy](kling-v3-omni-icodeeasy/SKILL.md) |
+| Kling Video O1 | [kling-video-o1-icodeeasy](kling-video-o1-icodeeasy/SKILL.md) |
+| Kling 2.6 Motion Control | [kling-v2-6-motion-control-icodeeasy](kling-v2-6-motion-control-icodeeasy/SKILL.md) |
+| Kling V3 Motion Control | [kling-v3-motion-control-icodeeasy](kling-v3-motion-control-icodeeasy/SKILL.md) |
+| Grok Imagine 1.5 Video | [grok-imagine-1-5-video-icodeeasy](grok-imagine-1-5-video-icodeeasy/SKILL.md) |
+| Kling 4 | [kling-v4-icodeeasy](kling-v4-icodeeasy/SKILL.md) |
+| FLUX 3 Video | [flux-3-video-icodeeasy](flux-3-video-icodeeasy/SKILL.md) |
+| Vidu Q4 Preview | [viduq4-preview-icodeeasy](viduq4-preview-icodeeasy/SKILL.md) |
+| Vidu Q3 | [viduq3-icodeeasy](viduq3-icodeeasy/SKILL.md) |
+| Vidu Q3 Pro | [viduq3-pro-icodeeasy](viduq3-pro-icodeeasy/SKILL.md) |
+| Vidu Q3 Turbo | [viduq3-turbo-icodeeasy](viduq3-turbo-icodeeasy/SKILL.md) |
+| Vidu Q3 Mix | [viduq3-mix-icodeeasy](viduq3-mix-icodeeasy/SKILL.md) |
+| Gemini Omni 1.1 Flash | [gemini-omni-1-1-flash-icodeeasy](gemini-omni-1-1-flash-icodeeasy/SKILL.md) |
+| Gemini Omni Flash Preview | [gemini-omni-flash-preview-icodeeasy](gemini-omni-flash-preview-icodeeasy/SKILL.md) |
+| Gemini Omni 1.2 Flash | [gemini-omni-1-2-flash-icodeeasy](gemini-omni-1-2-flash-icodeeasy/SKILL.md) |
+| Veo 3.1 Fast | [veo3-1-fast-icodeeasy](veo3-1-fast-icodeeasy/SKILL.md) |
+| Wan 3.0 Video | [wan3-0-video-icodeeasy](wan3-0-video-icodeeasy/SKILL.md) |
+| Kling 4.5 Preview | [kling-v4-5-preview-icodeeasy](kling-v4-5-preview-icodeeasy/SKILL.md) |
+| HappyWan | [happywan-icodeeasy](happywan-icodeeasy/SKILL.md) |
+| HappyWan Prime | [happywan-prime-icodeeasy](happywan-prime-icodeeasy/SKILL.md) |
+| PixVerse V7 | [pixverse-v7-icodeeasy](pixverse-v7-icodeeasy/SKILL.md) |
 | Seedance 2.5 | [seedance-2-5-icodeeasy](seedance-2-5-icodeeasy/SKILL.md) |
 | Seedance 2.5 Flash | [seedance-2-5-flash-icodeeasy](seedance-2-5-flash-icodeeasy/SKILL.md) |
 | Seedance 2.0 | [seedance-2-0-icodeeasy](seedance-2-0-icodeeasy/SKILL.md) |
@@ -149,7 +203,7 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
 | Seedance 1.5 Pro | [seedance-1-5-pro-icodeeasy](seedance-1-5-pro-icodeeasy/SKILL.md) |
 | MiniMax H3 视频 | [minimax-h3-icodeeasy](minimax-h3-icodeeasy/SKILL.md) |
 
-[通用 3D skill](icodeeasy-3d-generations/SKILL.md) 提供模型查询、报价、生成、轮询和下载。[通用视频 skill](icodeeasy-video-generations/SKILL.md) 继续提供其他已支持的视频模型和已有任务的恢复。
+[通用 3D skill](icodeeasy-3d-generations/SKILL.md) 支持生成、报价、任务恢复，以及绑定骨骼、格式转换等 13 项后处理操作。[通用视频 skill](icodeeasy-video-generations/SKILL.md) 提供提交、轮询和下载脚本。使用参考素材时，请先核对模型接受[公网地址还是已上传的素材 ID](icodeeasy-video-generations/references/api.md#reference-media)。
 
 下面的命令安装或更新各模型入口及其共用脚本。
 
@@ -158,12 +212,20 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
   skills_dir="${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}"
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
-  set -- icodeeasy-3d-generations icodeeasy-video-generations \
-         hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy \
-         tripo-h3-1-icodeeasy tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
-         seedance-2-5-icodeeasy seedance-2-5-flash-icodeeasy \
+  set -- icodeeasy-3d-generations icodeeasy-video-generations seedance-2-5-icodeeasy \
+         kling-v4-flash-icodeeasy seedance-2-6-icodeeasy seedance-2-5-flash-icodeeasy \
          seedance-2-0-icodeeasy seedance-2-0-fast-icodeeasy seedance-2-0-mini-icodeeasy \
-         seedance-1-5-pro-icodeeasy minimax-h3-icodeeasy
+         seedance-1-5-pro-icodeeasy minimax-h3-icodeeasy kling-v2-6-icodeeasy \
+         kling-3-0-turbo-icodeeasy kling-v3-icodeeasy kling-v3-omni-icodeeasy \
+         kling-video-o1-icodeeasy kling-v2-6-motion-control-icodeeasy kling-v3-motion-control-icodeeasy \
+         grok-imagine-1-5-video-icodeeasy kling-v4-icodeeasy flux-3-video-icodeeasy \
+         viduq4-preview-icodeeasy viduq3-icodeeasy viduq3-pro-icodeeasy \
+         viduq3-turbo-icodeeasy viduq3-mix-icodeeasy gemini-omni-1-1-flash-icodeeasy \
+         gemini-omni-flash-preview-icodeeasy gemini-omni-1-2-flash-icodeeasy veo3-1-fast-icodeeasy \
+         wan3-0-video-icodeeasy kling-v4-5-preview-icodeeasy happywan-icodeeasy \
+         happywan-prime-icodeeasy pixverse-v7-icodeeasy tripo-h3-1-icodeeasy \
+         tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
+         hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -192,6 +254,7 @@ export ICODEEASY_API_KEY="<your-api-key>"
 
 | 模型 | Skill |
 | --- | --- |
+| Seed Audio 1.5 | [seed-audio-1-5-icodeeasy](seed-audio-1-5-icodeeasy/SKILL.md) |
 | Suno V6 | [suno-v6-icodeeasy](suno-v6-icodeeasy/SKILL.md) |
 | Suno V6 Wild | [suno-v6-wild-icodeeasy](suno-v6-wild-icodeeasy/SKILL.md) |
 | Suno V6 Mini | [suno-v6-mini-icodeeasy](suno-v6-mini-icodeeasy/SKILL.md) |
@@ -210,10 +273,10 @@ export ICODEEASY_API_KEY="<your-api-key>"
   skills_dir="${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}"
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
-  set -- suno-v6-icodeeasy suno-v6-wild-icodeeasy suno-v6-mini-icodeeasy \
-         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy speech-2-8-hd-icodeeasy \
-         elevenlabs-audio-icodeeasy eleven-v3-icodeeasy eleven-v4-icodeeasy \
-         eleven-multilingual-v2-icodeeasy elevenlabs-sfx-v3-icodeeasy
+  set -- elevenlabs-audio-icodeeasy suno-v6-icodeeasy suno-v6-mini-icodeeasy \
+         suno-v6-wild-icodeeasy seed-audio-1-5-icodeeasy speech-2-8-hd-icodeeasy \
+         qwen3-tts-flash-icodeeasy cosyvoice-v3-flash-icodeeasy elevenlabs-sfx-v3-icodeeasy \
+         eleven-v3-icodeeasy eleven-v4-icodeeasy eleven-multilingual-v2-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -228,6 +291,7 @@ export ICODEEASY_API_KEY="<your-api-key>"
 
 音频 Skill 使用 `ICODEEASY_API_KEY`，默认保存到项目的 `out/audio/`。
 
+- 用 `$seed-audio-1-5-icodeeasy` 按时间标记生成对白、环境声和音效。
 - 用 `$suno-v6-icodeeasy 生成一首没有人声的轻爵士` 提交音乐任务。中断后可以用原任务 ID 继续查询和下载。
 - 用 `$qwen3-tts-flash-icodeeasy 用 Cherry 朗读这段文案` 合成语音。各模型支持的音色和格式见对应 Skill。
 - 用 `$elevenlabs-sfx-v3-icodeeasy 生成一段 5 秒的屋檐雨声` 生成音效。

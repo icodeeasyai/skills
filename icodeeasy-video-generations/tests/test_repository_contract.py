@@ -14,21 +14,39 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SKILL_ROOT = REPOSITORY_ROOT / "icodeeasy-video-generations"
 
 EXPECTED_MODEL_SCRIPTS = (
-    "doubao_seedance_2_5.py",
-    "doubao_seedance_2_5_flash.py",
+    "doubao_seedance_1_5_pro.py",
     "doubao_seedance_2_0.py",
     "doubao_seedance_2_0_fast.py",
     "doubao_seedance_2_0_mini.py",
-    "doubao_seedance_1_5_pro.py",
-    "minimax_h3.py",
+    "doubao_seedance_2_5.py",
+    "doubao_seedance_2_5_flash.py",
+    "doubao_seedance_2_6.py",
+    "flux_3_video.py",
+    "gemini_omni_1_1_flash.py",
+    "gemini_omni_1_2_flash.py",
+    "gemini_omni_flash_preview.py",
     "grok_imagine_1_5_video.py",
+    "happywan.py",
+    "happywan_prime.py",
     "kling_v2_6.py",
-    "kling_v3_0_turbo.py",
-    "kling_v3.py",
-    "kling_v3_omni.py",
-    "kling_video_o1.py",
     "kling_v2_6_motion_control.py",
+    "kling_v3.py",
+    "kling_v3_0_turbo.py",
     "kling_v3_motion_control.py",
+    "kling_v3_omni.py",
+    "kling_v4.py",
+    "kling_v4_5_preview.py",
+    "kling_v4_flash.py",
+    "kling_video_o1.py",
+    "minimax_h3.py",
+    "pixverse_v7.py",
+    "veo3_1_fast.py",
+    "viduq3.py",
+    "viduq3_mix.py",
+    "viduq3_pro.py",
+    "viduq3_turbo.py",
+    "viduq4_preview.py",
+    "wan3_0_video.py",
 )
 
 EXPECTED_INTERFACE = {
@@ -146,7 +164,7 @@ class RepositoryContractTests(unittest.TestCase):
         snapshot_path = SKILL_ROOT / "tests/catalog_snapshot.json"
         snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
         self.assertEqual(snapshot["source_catalog"], "video-relay/internal/capability/catalog.json")
-        self.assertEqual(snapshot["source_commit"], "7f82730d0b312d1988de0114b441ae971def386c")
+        self.assertEqual(snapshot["source_commit"], "7ae9a07f5c2f4956e792fcfc4a754d55ff93782c")
         models = snapshot["models"]
         self.assertEqual(set(models), set(EXPECTED_MODEL_SCRIPTS))
 

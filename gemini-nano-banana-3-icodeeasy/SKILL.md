@@ -1,20 +1,22 @@
 ---
 name: gemini-nano-banana-3-icodeeasy
-description: Use when the user requests text-to-image generation with Gemini Nano Banana 3 (gemini-nano-banana-3) on iCodeEasy or invokes $gemini-nano-banana-3-icodeeasy.
+description: Use to generate or edit images with Gemini Nano Banana 3 (gemini-nano-banana-3) on iCodeEasy or when invoking $gemini-nano-banana-3-icodeeasy.
 ---
 
 # Gemini Nano Banana 3
 
-固定使用 `gemini-nano-banana-3`。输入文字提示，每次生成一张 1024 × 1024 的 JPEG。 [查看价格](https://icodeeasy.ai/models/gemini-nano-banana-3/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)
+固定使用 `gemini-nano-banana-3`。文生图用 `generate`。分辨率与画幅固定对应，`1k`（默认）为 1024×1024，`2k` 为 2720×1530，`4k` 为 3060×5440，`8k` 为 8192×8192。脚本按分辨率填入画幅。默认输出 JPEG，1K 或 8K 可加 `--transparent` 输出透明 PNG。编辑用 `edit --resolution 1k` 并传入一张参考图。
 
-把[共享图片脚本](../icodeeasy-image-generations/scripts/generate_image.py)解析成实际绝对路径，从用户项目目录运行。两个 skill 安装在同一个 skills 根目录下。
+参考图用 `--image-file ./reference.png` 或 `--image-url HTTPS_URL` 传入，使用 PNG、JPEG 或 WebP。
+
+同时安装 `icodeeasy-image-generations`。将[共享图片脚本](../icodeeasy-image-generations/scripts/generate_image.py)解析为绝对路径，从用户项目目录离线预检。
 
 ```bash
 python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py generate \
-  --model gemini-nano-banana-3 --prompt "清晨薄雾中的日式庭园，安静的摄影构图" \
-  --async --wait --download-dir ./out/images --json
+  --base-url https://api.icodeeasy.ai --model gemini-nano-banana-3 --prompt "清晨薄雾中的日式庭园，安静的摄影构图" \
+  --resolution 1k --async --wait --download-dir ./out/images --json --dry-run
 ```
 
-只核对请求时加 `--dry-run`。用户明确要求生成时用上面的命令提交，Key 依次从 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN` 读取。完成后把 `downloads` 里的本地 JPEG 路径解析为绝对路径，再交付结果。若等待或下载中断且已有任务 ID，用同一脚本的 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复原任务。
+用户明确要求付费生成时才移除 `--dry-run`。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。中断时用同一脚本的 `poll TASK_ID --base-url https://api.icodeeasy.ai --wait --download-dir ./out/images --json` 取回原任务。交付实际型号和 `downloads` 中的本地文件绝对路径。
 
-[API 参数](https://icodeeasy.ai/docs/model-gemini-nano-banana-3/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/gemini-nano-banana-3/?utm_source=icodeeasy_skills&utm_medium=owned#playground)
+[查看价格](https://icodeeasy.ai/models/gemini-nano-banana-3/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/gemini-nano-banana-3/?utm_source=icodeeasy_skills&utm_medium=owned#playground) · [API 参数](https://icodeeasy.ai/docs/model-gemini-nano-banana-3/?utm_source=icodeeasy_skills&utm_medium=owned)

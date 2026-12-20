@@ -1,6 +1,6 @@
 ---
 name: seedance-1-5-pro-icodeeasy
-description: Use when generating Seedance 1.5 Pro videos (doubao-seedance-1-5-pro) through iCodeEasy from text prompts, or explicitly invoking $seedance-1-5-pro-icodeeasy.
+description: Use when generating Seedance 1.5 Pro videos (doubao-seedance-1-5-pro) through iCodeEasy from text prompts or frames, or explicitly invoking $seedance-1-5-pro-icodeeasy.
 ---
 
 # Seedance 1.5 Pro · iCodeEasy
@@ -9,7 +9,7 @@ description: Use when generating Seedance 1.5 Pro videos (doubao-seedance-1-5-pr
 
 分辨率支持 480p、720p、1080p，时长 4–12 秒。默认 480p、9:16、4 秒。
 
-此脚本提供文生视频。需要使用图片输入时，先核对当前脚本 `run --help` 和 [API 参数](https://icodeeasy.ai/docs/model-doubao-seedance-1-5-pro/?utm_source=icodeeasy_skills&utm_medium=owned) 的能力。
+文生视频只需提示词。图生视频用 `--first-frame HTTPS_URL`，需要指定尾帧时再加 `--last-frame HTTPS_URL`。素材要求见 [API 参数](https://icodeeasy.ai/docs/model-doubao-seedance-1-5-pro/?utm_source=icodeeasy_skills&utm_medium=owned)。
 
 默认开启音轨，可加 `--no-generate-audio` 关闭。比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`。
 

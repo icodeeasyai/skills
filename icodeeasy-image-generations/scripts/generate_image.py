@@ -16,7 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 
 BASE_URL = "https://jp.icodeeasy.cc"
@@ -46,9 +46,42 @@ FLUX_3_RATIOS = ("1:1", "9:16", "16:9", "2:3", "3:2", "4:5", "5:4")
 FLUX_3_TIERS = ("1k", "768sq", "1.5k", "2k", "4k")
 GPT_TIERS = ("1k", "2k", "4k")
 NANO_BANANA_3_MODEL = "gemini-nano-banana-3"
-MODELS = (*GPT_MODELS, *GPT_ORIGINAL_MODELS, *SEEDREAM_TIERS, *FLUX_2_MODELS, *FLUX_3_MODELS, NANO_BANANA_3_MODEL)
 ASPECT_RATIOS = ("auto", "1:1", "3:2", "2:3", "16:9", "9:16", "4:3", "3:4", "4:5", "5:4")
 GPT_ORIGINAL_RATIOS = ASPECT_RATIOS + ("2:1", "1:2", "21:9", "9:21", "3:1", "1:3")
+NANO_3_RATIOS = {"1k": "1:1", "2k": "16:9", "4k": "9:16", "8k": "1:1"}
+COMMON_RATIOS = ("1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9")
+GEMINI_RATIOS = COMMON_RATIOS + ("4:5", "5:4", "21:9")
+H3_MODELS = ("minimax-h3-image", "minimax-h3-image-highspeed")
+QWEN_MODELS = ("qwen-image-3.0", "qwen-image-3.0-pro")
+HY_IMAGE = "hy-image-v3.5-preview"
+GROK_2 = "grok-imagine-image-2.0"
+
+
+class ImageProfile(NamedTuple):
+    # The first resolution and ratio are the defaults. An empty tuple omits the field.
+    tiers: tuple[str, ...]
+    ratios: tuple[str, ...]
+    references: int
+    edits: bool = False
+
+
+IMAGE_PROFILES = {
+    "muse-image": ImageProfile((), ("auto", *COMMON_RATIOS), 9),
+    HY_IMAGE: ImageProfile(GPT_TIERS, ("auto", *GEMINI_RATIOS), 5),
+    **{model: ImageProfile(("1k", "2k"), COMMON_RATIOS, 3) for model in QWEN_MODELS},
+    "grok-imagine-2.0-fast": ImageProfile((), COMMON_RATIOS, 0),
+    GROK_2: ImageProfile(("1k", "2k"), ("auto", *COMMON_RATIOS, "4:5", "5:4", "1:2", "2:1", "19.5:9", "9:19.5"), 3),
+    "grok-imagine-1.0": ImageProfile(("1k", "2k"), ("1:1", "16:9", "9:16", "3:2", "2:3"), 0),
+    "gemini-3.1-flash-image-preview": ImageProfile(GPT_TIERS, GEMINI_RATIOS, 4, edits=True),
+    "gemini-3-pro-image-preview": ImageProfile(GPT_TIERS, GEMINI_RATIOS, 4, edits=True),
+    "gemini-2.5-flash-image": ImageProfile(("1k",), GEMINI_RATIOS, 4, edits=True),
+    "gemini-3.1-flash-lite-image": ImageProfile(("1k",), GEMINI_RATIOS, 0),
+    "gemini-nano-banana-2.1": ImageProfile(GPT_TIERS, GEMINI_RATIOS, 8),
+    NANO_BANANA_3_MODEL: ImageProfile(tuple(NANO_3_RATIOS), (), 1, edits=True),
+    "midjourney": ImageProfile((), (), 0),
+    **{model: ImageProfile(("2k", "1k", "4k"), ("auto", *GEMINI_RATIOS), 16) for model in H3_MODELS},
+}
+MODELS = (*GPT_MODELS, *GPT_ORIGINAL_MODELS, *SEEDREAM_TIERS, *FLUX_2_MODELS, *FLUX_3_MODELS, *IMAGE_PROFILES)
 GENERATIONS_PATH = "/v1/images/generations"
 EDITS_PATH = "/v1/images/edits"
 TASK_PATH_PREFIX = "/v1/images/tasks/"
@@ -143,10 +176,13 @@ def collect_result_urls(response: dict[str, Any]) -> list[str]:
     for item in response.get("data") or []:
         if isinstance(item, dict) and isinstance(item.get("url"), str):
             urls.append(item["url"])
+    result_urls = response.get("result_urls")
+    if isinstance(result_urls, list):
+        urls.extend(url for url in result_urls if isinstance(url, str) and url)
     result_url = response.get("result_url")
     if isinstance(result_url, str):
         urls.append(result_url)
-    return urls
+    return list(dict.fromkeys(urls))
 
 
 def download_urls(urls: list[str], output_dir: str | None, timeout: int) -> list[str]:
@@ -230,7 +266,11 @@ def collect_image_urls(args: argparse.Namespace) -> list[str]:
     image_urls = list(args.image_url or [])
     image_files = args.image_file or []
     limit = 10 if args.model == "seedream-5-5" else 8
+    if args.model in IMAGE_PROFILES:
+        limit = IMAGE_PROFILES[args.model].references
     reference_count = len(image_urls) + len(image_files)
+    if reference_count and limit == 0:
+        raise UserError(f"{args.model} supports text-to-image only in this CLI.")
     if reference_count > limit:
         raise UserError(f"{args.model} supports at most {limit} reference images.")
     resize = not args.keep_original and (
@@ -296,25 +336,110 @@ def build_generation_only_payload(args: argparse.Namespace, image_urls: list[str
     return payload
 
 
+def exact_size(model: str, size: str) -> str:
+    match = re.fullmatch(r"([0-9]{1,5})x([0-9]{1,5})", size, re.IGNORECASE)
+    if not match:
+        raise UserError("--size must be WIDTHxHEIGHT.")
+    width, height = map(int, match.groups())
+    short, long = sorted((width, height))
+    if model in H3_MODELS:
+        if long > 3 * short or not 655360 <= width * height <= 20000000:
+            raise UserError("H3 Image requires 655360–20000000 pixels and a ratio from 1:3 to 3:1.")
+    elif model == HY_IMAGE:
+        if short < 256 or long > 8192 or width * height > 8294400:
+            raise UserError("HY Image requires sides of 256–8192 pixels and at most 8294400 pixels.")
+    elif model in QWEN_MODELS:
+        if short < 512 or long > 2048:
+            raise UserError("Qwen Image requires sides of 512–2048 pixels.")
+    else:
+        raise UserError(f"--size is not supported for {model}.")
+    return f"{width}x{height}"
+
+
+def build_profile_payload(args: argparse.Namespace, *, require_reference: bool) -> dict[str, Any]:
+    model = args.model
+    profile = IMAGE_PROFILES[model]
+    if args.n != 1:
+        raise UserError(f"{model} supports one generation per request. Use --n 1.")
+    if require_reference and not profile.edits:
+        raise UserError(f"Use generate for {model}.")
+    if not args.prompt.strip():
+        raise UserError("--prompt cannot be empty.")
+    if model in H3_MODELS and len(args.prompt.strip()) > 32000:
+        raise UserError("H3 Image supports prompts up to 32000 characters.")
+    refs = collect_image_urls(args)
+    if require_reference and not refs:
+        raise UserError("Edit requests require a reference image.")
+    payload: dict[str, Any] = {"model": model, "prompt": args.prompt, "n": 1}
+    if refs:
+        inline_bytes = 0
+        for ref in refs:
+            if ref.startswith("data:"):
+                header, _, data = ref.partition(",")
+                if header.lower() not in ("data:image/png;base64", "data:image/jpeg;base64",
+                                          "data:image/jpg;base64", "data:image/webp;base64"):
+                    raise UserError(f"Use PNG, JPEG, or WebP reference images with {model}.")
+                inline_bytes += len(data.rstrip("=")) * 3 // 4
+        if model == "muse-image" and inline_bytes > 11 * 1024 * 1024:
+            raise UserError("Muse Image inline references exceed 11 MiB in total.")
+        payload["image_input"] = refs
+    if args.quality is not None:
+        if model != GROK_2 or refs or args.quality not in ("low", "medium"):
+            raise UserError("--quality low or medium is available for Grok Imagine 2.0 text prompts only.")
+        payload["quality"] = args.quality
+    if args.seed is not None:
+        if model != HY_IMAGE or not 0 <= args.seed <= 2**63 - 1:
+            raise UserError("Use --seed with a nonnegative 64-bit integer for HY Image.")
+        payload["seed"] = args.seed
+    if args.size is not None:
+        if args.resolution is not None or args.aspect_ratio is not None:
+            raise UserError("Do not combine --size with --resolution or --aspect-ratio.")
+        payload["size"] = exact_size(model, args.size)
+    elif profile.tiers:
+        payload["image_size"] = image_tier(args, profile.tiers)
+    elif args.resolution is not None:
+        raise UserError(f"{model} uses automatic resolution.")
+    if model == NANO_BANANA_3_MODEL:
+        tier = payload["image_size"].lower()
+        ratio = NANO_3_RATIOS[tier]
+        if args.aspect_ratio is not None and args.aspect_ratio != ratio:
+            raise UserError(f"Nano Banana 3 {tier} requires --aspect-ratio {ratio}.")
+        if refs and tier != "1k":
+            raise UserError("Nano Banana 3 references require 1K.")
+        if args.transparent and tier not in ("1k", "8k"):
+            raise UserError("Nano Banana 3 transparency requires 1K or 8K.")
+        payload.update(aspect_ratio=ratio, response_format="url", output_format="jpeg")
+        if args.transparent:
+            payload.update(background="transparent", output_format="png")
+    elif model == "midjourney":
+        if args.aspect_ratio is not None:
+            raise UserError("Place Midjourney parameters in --prompt.")
+        if args.midjourney_output:
+            payload["midjourney_output"] = args.midjourney_output
+    elif args.size is None:
+        ratio = args.aspect_ratio or profile.ratios[0]
+        if model in H3_MODELS and ratio != "auto":
+            match = re.fullmatch(r"([0-9]{1,10}):([0-9]{1,10})", ratio)
+            width, height = map(int, match.groups()) if match else (0, 0)
+            if not 0 < min(width, height) or max(width, height) > min(3 * min(width, height), 2**31 - 1):
+                raise UserError("H3 Image requires an aspect ratio from 1:3 to 3:1 or auto.")
+        elif ratio not in profile.ratios:
+            raise UserError(f"Unsupported aspect ratio for {model}. Use {', '.join(profile.ratios)}.")
+        payload["aspect_ratio"] = ratio
+    if args.output_format:
+        payload["output_format"] = args.output_format
+    return payload
+
+
 def build_payload(args: argparse.Namespace, *, require_reference: bool) -> dict[str, Any]:
-    if args.model == NANO_BANANA_3_MODEL:
-        if require_reference or args.image_url or args.image_file:
-            raise UserError("Nano Banana 3 supports text-to-image only.")
-        if args.n != 1:
-            raise UserError("Nano Banana 3 supports one image per request. Use --n 1.")
-        if args.resolution not in (None, "1k") or args.aspect_ratio not in (None, "1:1"):
-            raise UserError("Nano Banana 3 supports 1K square images only.")
-        if args.size is not None or args.seed is not None or args.quality is not None:
-            raise UserError("--size, --seed, and --quality are not supported for Nano Banana 3.")
-        return {
-            "model": args.model,
-            "prompt": args.prompt,
-            "n": 1,
-            "image_size": "1K",
-            "aspect_ratio": "1:1",
-            "output_format": "jpeg",
-            "response_format": "url",
-        }
+    if args.midjourney_output and args.model != "midjourney":
+        raise UserError("--midjourney-output requires Midjourney.")
+    if args.transparent and args.model != NANO_BANANA_3_MODEL:
+        raise UserError("--transparent requires Nano Banana 3.")
+    if args.output_format and args.model not in H3_MODELS:
+        raise UserError("--output-format requires MiniMax H3 Image.")
+    if args.model in IMAGE_PROFILES:
+        return build_profile_payload(args, require_reference=require_reference)
 
     original = args.model in GPT_ORIGINAL_MODELS
     generation_only = args.model not in GPT_MODELS and not original
@@ -532,14 +657,17 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
     parser.add_argument("--model", choices=MODELS, default=MODEL, help="image model")
     parser.add_argument("--n", type=positive_int, default=1, help="number of images; only GPT Image 2 accepts more than one")
     parser.add_argument(
-        "--resolution", type=str.lower, choices=("768sq", "1k", "1.5k", "2k", "3k", "4k"),
+        "--resolution", type=str.lower, choices=("768sq", "1k", "1.5k", "2k", "3k", "4k", "8k"),
         help="resolution tier, defaults and allowed values depend on the model",
     )
-    parser.add_argument("--size", help="FLUX 2 pixel dimensions, such as 1920x1080; default 1024x1024")
-    parser.add_argument("--seed", type=int, help="optional seed for FLUX 2 and FLUX 3 Image Klein")
+    parser.add_argument("--size", help="exact WIDTHxHEIGHT for FLUX 2, HY Image, Qwen Image or H3 Image")
+    parser.add_argument("--midjourney-output", choices=("grid", "separate"), help="Midjourney output layout")
+    parser.add_argument("--transparent", action="store_true", help="Nano Banana 3 transparent PNG at 1K or 8K")
+    parser.add_argument("--output-format", choices=("jpeg", "png", "webp"), help="MiniMax H3 Image output format")
+    parser.add_argument("--seed", type=int, help="optional seed for FLUX 2, FLUX 3 Image Klein, or HY Image")
     parser.add_argument(
         "--quality", choices=("auto", "low", "medium", "high", "xhigh", "max"),
-        help="GPT Image quality; xhigh and max require a 2.5 or 2.6 Original model",
+        help="GPT Image quality or Grok Imagine 2.0 text-to-image quality (low or medium)",
     )
     parser.add_argument("--aspect-ratio", help="optional image ratio, such as 1:1 or 16:9")
     parser.add_argument(

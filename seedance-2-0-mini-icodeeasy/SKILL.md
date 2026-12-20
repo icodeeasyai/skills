@@ -11,7 +11,7 @@ description: Use when generating Seedance 2.0 Mini videos (doubao-seedance-2.0-m
 
 首帧用 `--first-frame HTTPS_URL`，首尾帧同时添加 `--last-frame HTTPS_URL`。帧引导省略 `--ratio` 时使用 `adaptive`，也可显式选择脚本支持的比例。
 
-脚本省略音轨开关。比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
+默认开启音轨，可加 `--no-generate-audio` 关闭。比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
 
 先用下列命令离线预检。用户授权付费生成后，用 `--confirm-paid` 替换 `--dry-run`，并先创建输出目录。
 

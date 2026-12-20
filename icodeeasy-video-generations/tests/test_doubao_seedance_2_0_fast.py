@@ -15,21 +15,13 @@ from doubao_seedance_2_0_fast import MODEL_SPEC  # noqa: E402
 
 
 class Seedance20FastTests(unittest.TestCase):
-    def test_reference_images_have_explicit_reference_role(self) -> None:
-        args = build_standard_parser(MODEL_SPEC).parse_args(
-            (
-                "create", "--prompt", "Match this subject", "--reference-image",
-                "https://cdn.example/reference.png",
-            )
-        )
-
+    def test_images_require_explicit_frame_roles(self) -> None:
+        parser = build_standard_parser(MODEL_SPEC)
+        with self.assertRaises(SystemExit):
+            parser.parse_args(["create", "--prompt", "Match", "--reference-image", "https://cdn.example/ref.png"])
+        args = parser.parse_args(["create", "--prompt", "Match", "--first-frame", "https://cdn.example/ref.png"])
         payload = build_standard_payload(MODEL_SPEC, args)
-
-        self.assertEqual(payload["content"], [{
-            "type": "image_url",
-            "image_url": "https://cdn.example/reference.png",
-            "role": "reference_image",
-        }])
+        self.assertEqual(payload["content"][0]["role"], "first_frame")
 
     def test_rejects_1080p_and_duration_above_fifteen_seconds(self) -> None:
         parser = build_standard_parser(MODEL_SPEC)

@@ -3,7 +3,7 @@
 [iCodeEasy 图片生成 API](https://icodeeasy.ai/docs/image-generation/?utm_source=icodeeasy_skills&utm_medium=owned) 的主地址为 `https://api.icodeeasy.ai`，备用地址为 `https://jp.icodeeasy.ai`、`https://us.icodeeasy.ai`、`https://sg.icodeeasy.ai` 和 `https://hk.icodeeasy.ai`。脚本默认使用 `https://jp.icodeeasy.cc`，可通过 `--base-url` 选择以上任一地址。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。
 
 - `generate` → `POST /v1/images/generations`。
-- `edit` → `POST /v1/images/edits`，用于 GPT Image 参考图编辑。
+- `edit` → `POST /v1/images/edits`，用于 GPT Image、Gemini 3.1 Flash Image Preview、Gemini 3 Pro Image Preview、Gemini 2.5 Flash Image 和 Nano Banana 3 的参考图编辑。
 - `--async --wait` 提交异步任务并等待结果。仅传 `--async` 时保存 `task_id`；随后用 `poll TASK_ID --wait`，通过 `GET /v1/images/tasks/{task_id}` 查询。同步请求也会识别意外返回的异步任务。
 - `--image-file` 转成 data URL；`--image-url` 接受公网 HTTPS URL 或图片 data URL。两个参数都可重复。`--dry-run --json` 检查请求，不提交，并省略内联图片内容。
 
@@ -50,7 +50,29 @@ python3 scripts/generate_image.py generate --model gpt-image-2.5-sunburst-origin
 
 ## Gemini Nano Banana 3
 
-模型 ID 为 `gemini-nano-banana-3`。用 `generate` 提交文字提示，每次生成一张 1K（1024 × 1024）、1:1 的 JPEG。CLI 默认填入这些固定参数，显式传 `--resolution 1k` 和 `--aspect-ratio 1:1` 也可以。响应返回图片 URL。 [模型详情与当前价格](https://icodeeasy.ai/models/gemini-nano-banana-3/)
+模型 ID 为 `gemini-nano-banana-3`。文生图用 `generate`，`--resolution` 可用 `1k`（默认，1:1）、`2k`（16:9）、`4k`（9:16）或 `8k`（1:1），脚本自动设置对应比例。默认输出 JPEG，1K 和 8K 可用 `--transparent` 生成透明 PNG。单图编辑用 `edit`，仅支持 1K。[型号与示例](../../gemini-nano-banana-3-icodeeasy/SKILL.md)
+
+## 其他图片模型
+
+用 `generate --model MODEL --prompt "描述"` 加上下表示例选项，附加 `--dry-run --json` 可离线预检。点击型号查看参考图数量、参数组合和完整示例。Midjourney 的独立图片模式会在同一任务中取回全部四张图片。
+
+| 型号 | `--model` | 示例选项 |
+| --- | --- | --- |
+| [Muse Image](../../muse-image-icodeeasy/SKILL.md) | `muse-image` | `--aspect-ratio 3:2` |
+| [HY Image 3.5 Preview](../../hy-image-v3-5-preview-icodeeasy/SKILL.md) | `hy-image-v3.5-preview` | `--resolution 2k --aspect-ratio 16:9 --seed 42` |
+| [Qwen Image 3.0](../../qwen-image-3-0-icodeeasy/SKILL.md) | `qwen-image-3.0` | `--resolution 1k --aspect-ratio 3:4` |
+| [Qwen Image 3.0 Pro](../../qwen-image-3-0-pro-icodeeasy/SKILL.md) | `qwen-image-3.0-pro` | `--resolution 2k --aspect-ratio 3:4` |
+| [Grok Imagine 2.0 Fast](../../grok-imagine-2-0-fast-icodeeasy/SKILL.md) | `grok-imagine-2.0-fast` | `--aspect-ratio 16:9` |
+| [Grok Imagine 2.0](../../grok-imagine-image-2-0-icodeeasy/SKILL.md) | `grok-imagine-image-2.0` | `--resolution 2k --quality medium --aspect-ratio 16:9` |
+| [Gemini 3.1 Flash Image Preview](../../gemini-3-1-flash-image-preview-icodeeasy/SKILL.md) | `gemini-3.1-flash-image-preview` | `--resolution 2k --aspect-ratio 3:2` |
+| [Gemini 3.1 Flash Lite](../../gemini-3-1-flash-lite-image-icodeeasy/SKILL.md) | `gemini-3.1-flash-lite-image` | `--resolution 1k --aspect-ratio 1:1` |
+| [Gemini 2.5 Flash Image](../../gemini-2-5-flash-image-icodeeasy/SKILL.md) | `gemini-2.5-flash-image` | `--resolution 1k --aspect-ratio 16:9` |
+| [Grok Imagine 1.0](../../grok-imagine-1-0-icodeeasy/SKILL.md) | `grok-imagine-1.0` | `--resolution 1k --aspect-ratio 3:2` |
+| [Gemini 3 Pro Image Preview](../../gemini-3-pro-image-preview-icodeeasy/SKILL.md) | `gemini-3-pro-image-preview` | `--resolution 2k --aspect-ratio 4:5` |
+| [Gemini Nano Banana 2.1](../../gemini-nano-banana-2-1-icodeeasy/SKILL.md) | `gemini-nano-banana-2.1` | `--resolution 1k --aspect-ratio 1:1` |
+| [Midjourney](../../midjourney-icodeeasy/SKILL.md) | `midjourney` | `--midjourney-output separate` |
+| [MiniMax H3 Image](../../minimax-h3-image-icodeeasy/SKILL.md) | `minimax-h3-image` | `--resolution 2k --aspect-ratio 16:9 --output-format png` |
+| [MiniMax H3 Image Highspeed](../../minimax-h3-image-highspeed-icodeeasy/SKILL.md) | `minimax-h3-image-highspeed` | `--resolution 1k --aspect-ratio 1:1 --output-format webp` |
 
 ## Seedream
 
@@ -79,4 +101,4 @@ FLUX 3 支持 `1:1`, `9:16`, `16:9`, `2:3`, `3:2`, `4:5`, `5:4`，使用档位�
 
 ## 恢复和结果
 
-图片链接来自同步响应的 `data[].url` 或任务的 `result_url`。`--download-dir` 保存文件；结果链接无需密钥即可访问，不应公开分享。实际价格以成功任务的账单为准。
+图片链接来自同步响应的 `data[].url`，或异步任务的 `result_urls` 和首张图的 `result_url`。`--download-dir` 保存文件；结果链接无需密钥即可访问，不应公开分享。实际价格以成功任务的账单为准。

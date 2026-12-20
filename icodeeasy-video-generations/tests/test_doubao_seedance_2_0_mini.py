@@ -31,25 +31,28 @@ class Seedance20MiniTests(unittest.TestCase):
 
         self.assertEqual((args.resolution, args.duration), ("720p", 15))
 
-    def test_rejects_unsupported_audio_and_out_of_range_generation_options(self) -> None:
+    def test_rejects_out_of_range_generation_options(self) -> None:
         parser = build_standard_parser(MODEL_SPEC)
         for arguments in (
             ("create", "--prompt", "x", "--resolution", "1080p"),
             ("create", "--prompt", "x", "--duration", "3"),
             ("create", "--prompt", "x", "--duration", "16"),
-            ("create", "--prompt", "x", "--generate-audio"),
         ):
             with self.subTest(arguments=arguments), self.assertRaises(SystemExit):
                 parser.parse_args(arguments)
 
-    def test_valid_payload_omits_generate_audio(self) -> None:
+    def test_audio_is_enabled_by_default_and_can_be_disabled(self) -> None:
         args = build_standard_parser(MODEL_SPEC).parse_args(
             ("create", "--prompt", "A small robot", "--resolution", "480p")
         )
 
         payload = build_standard_payload(MODEL_SPEC, args)
 
-        self.assertNotIn("generate_audio", payload)
+        self.assertIs(payload["generate_audio"], True)
+        args = build_standard_parser(MODEL_SPEC).parse_args(
+            ("create", "--prompt", "A small robot", "--no-generate-audio")
+        )
+        self.assertIs(build_standard_payload(MODEL_SPEC, args)["generate_audio"], False)
 
 
 if __name__ == "__main__":

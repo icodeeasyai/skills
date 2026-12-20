@@ -27,6 +27,8 @@ JSON
 
 `characters` 最多 32 个，每项写 `prompt` 和可选的 `negative_prompt`。手动摆位时设 `auto_character_positions: false`，并为每个角色提供 0–1 的 `x` 和 `y`。
 
+文生图用 `references` 提供最多 8 张精准参考图。每项填写 `image_url` 和 `role`，可选 `character`、`style`、`character_and_style`、`costume` 或 `character_mainoutfit`。每张图的 `strength` 范围为 0–5，省略 `fidelity` 和 `information_extracted`。V5 不支持 Vibe。精准参考与图生图分开使用。
+
 ## 编辑图片
 
 将同一个 `model` 和编辑提示词发送到 `POST /v1/images/edits`。JSON 用 `image_input` 或 `image_urls` 提供一张底图，multipart 用 `image[]`。底图支持 PNG、JPEG 和 WebP。`strength` 控制改动幅度（大于 0 且不超过 1），`noise` 范围 0–1。
@@ -36,6 +38,7 @@ JSON
 ## 报价和取图
 
 - 高级请求用相同的请求体，向对应路径加 `?estimate=1` 查询 `cost_rmb`。付费提交时用 `max_cost_rmb` 设置本次费用上限。
+- 单张生成且不含蒙版或 Vibe、图片均为内联 Data URL 时，可用 `?estimate=1&reserve_quote=1`。收到 `quote_token` 后，在 `quote_expires_at` 前用同一个账户密钥和相同请求体提交，在请求头 `X-Image-Quote-Token` 传入此值。修改输入后重新报价。
 - 异步任务保存 `task_id`，用原 iCodeEasy API Key 请求 `GET /v1/images/tasks/{task_id}`，等到 `completed` 后读取 `result_url` 或多图的 `result_urls`。同步请求使用 `?sync=1`，从 `data[].url` 取结果。
 - 要直接接收 SSE，在 JSON 提交 `"stream": true`，或在 multipart 提交 `stream=true`。用 `curl --no-buffer` 等客户端读取，并保存事件中的 `task_id`。生成和编辑流都提供任务状态和最终结果。 断线后用 `GET /v1/images/tasks/{task_id}/events` 或轮询恢复原任务。初次提交超时且未取得任务 ID 时，先查用量记录，再决定是否重试。
 - 用匿名 GET 下载最终图片到项目 `out/images/`，展示本地路径和实际型号。把长期有效的结果链接当作敏感信息处理。

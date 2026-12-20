@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quote, create, recover, and download iCodeEasy 3D generation tasks."""
+"""Quote, create, recover, and download iCodeEasy 3D generation and processing tasks."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import ipaddress
 import json
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import sys
@@ -20,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-
+from pathlib import Path
 
 API_BASES = {
     "https://api.icodeeasy.ai", "https://jp.icodeeasy.ai", "https://us.icodeeasy.ai",
@@ -29,6 +28,39 @@ API_BASES = {
 }
 INPUTS = ("prompt", "image_url", "image_base64", "image_views")
 TERMINAL = {"completed", "failed", "submission_unknown"}
+RIG_CHECK = "tripo-3d-rigging-check"
+RIG = "tripo-3d-rigging"
+TRIPO_FORMATS = ("glb", "gltf", "fbx", "obj", "stl")
+SOURCE_FORMATS = {
+    RIG_CHECK: ("glb",), RIG: ("glb",),
+    "tripo-3d-animation": (), "hy-3d-motion": (),
+    "tripo-3d-format": TRIPO_FORMATS, "tripo-3d-texture": TRIPO_FORMATS,
+    "tripo-3d-smartsegment": ("glb",), "hy-3d-component": ("fbx",),
+    "hy-3d-format": ("glb", "fbx", "zip"), "hy-3d-retopology": ("glb", "fbx", "obj"),
+    "hy-3d-rigging": ("glb", "fbx"), "hy-3d-texture": ("glb", "obj"),
+    "hy-3d-uv": ("glb", "fbx", "obj"),
+}
+ANIMATIONS = {
+    "preset:" + name for name in (
+        "idle", "walk", "run", "dive", "climb", "jump", "slash", "shoot", "hurt", "fall", "turn",
+        "biped:idle", "biped:walk", "biped:run", "biped:jump", "quadruped:walk",
+        "hexapod:walk", "octopod:walk", "serpentine:march", "aquatic:march",
+    )
+}
+OPERATION_OPTIONS = {
+    "tripo-3d-animation": {"animation": ANIMATIONS, "out_format": ("glb", "fbx")},
+    "tripo-3d-format": {"format": ("gltf", "fbx", "usdz", "obj", "stl", "3mf")},
+    "hy-3d-format": {"format": ("glb", "fbx", "obj", "stl", "usdz", "mp4", "gif")},
+    "hy-3d-motion": {"duration": range(1, 13)},
+    "hy-3d-retopology": {"face_level": ("low", "medium", "high"), "polygon_type": ("triangle", "quadrilateral")},
+    "hy-3d-rigging": {"motion_type": range(1, 49)},
+    "hy-3d-texture": {"pbr": bool, "keep_uv": bool},
+}
+RIG_OPTIONS = {
+    "rig_type": ("biped", "quadruped", "hexapod", "octopod", "avian", "serpentine", "aquatic", "others"),
+    "spec": ("tripo", "mixamo", "actorcore", "unity", "unreal", "vrm"),
+    "out_format": ("glb", "fbx"),
+}
 
 
 class OperationError(Exception):
@@ -90,7 +122,10 @@ def redact_secret(value, secret):
 def request_json(url, key, timeout, *, payload=None, idempotency_key=None):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
     data = None
-    if payload is not None:
+    if isinstance(payload, bytes):
+        data = payload
+        headers["Content-Type"] = "model/gltf-binary"
+    elif payload is not None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         headers["Content-Type"] = "application/json"
     if idempotency_key:
@@ -114,12 +149,88 @@ def request_json(url, key, timeout, *, payload=None, idempotency_key=None):
         raise OperationError("API response contains invalid JSON") from exc
 
 
+def validate_operation(payload):
+    operation = payload["operation"]
+    if not isinstance(operation, str) or operation not in SOURCE_FORMATS:
+        raise ValueError("unknown 3D operation")
+    fields = {"operation", "model_url", "source_task_id", "asset_id"}
+    if operation == RIG:
+        fields.update(RIG_OPTIONS)
+    elif operation != RIG_CHECK:
+        fields.add("options")
+    if operation in ("tripo-3d-texture", "tripo-3d-smartsegment", "hy-3d-motion"):
+        fields.add("prompt")
+    if operation in ("tripo-3d-texture", "hy-3d-texture"):
+        fields.add("image_url")
+    if payload.keys() - fields:
+        raise ValueError(f"unsupported request fields for {operation}")
+    for field, value in payload.items():
+        if field != "options" and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{field} must be a non-empty string")
+    sources = payload.keys() & {"model_url", "source_task_id", "asset_id"}
+    if operation == "hy-3d-motion":
+        if sources or not payload.get("prompt") or len(payload["prompt"]) > 128:
+            raise ValueError("hy-3d-motion requires only a prompt of 1–128 characters and optional duration")
+    elif len(sources) != 1:
+        raise ValueError("provide exactly one of model_url, source_task_id, or asset_id")
+    if operation == "tripo-3d-animation" and "source_task_id" not in sources:
+        raise ValueError("animation requires a completed Tripo rigging source_task_id")
+    formats = SOURCE_FORMATS[operation]
+    if "asset_id" in sources and "glb" not in formats:
+        raise ValueError("this operation cannot use an uploaded GLB")
+    for field in sources - {"model_url"}:
+        task_path(payload[field])
+    for field in ("model_url", "image_url"):
+        if field in payload:
+            url = payload[field]
+            if len(url.encode("utf-8")) > 8192:
+                raise ValueError(f"{field} exceeds 8192 bytes")
+            validate_asset_url(url)
+            if field == "model_url":
+                path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+                if Path(path).suffix.lower().lstrip(".") not in formats:
+                    raise ValueError(f"model_url for {operation} must end in one of {formats}")
+    if len(payload.get("prompt", "")) > 4096:
+        raise ValueError("prompt exceeds 4096 characters")
+    if operation.endswith("-texture") and not (payload.get("prompt") or payload.get("image_url")):
+        raise ValueError("texture requires an image_url or, for Tripo, a prompt")
+    options = payload.get("options", {})
+    if not isinstance(options, dict):
+        raise OperationError("options must be an object")
+    choices = OPERATION_OPTIONS.get(operation, {})
+    if operation == RIG:
+        options = {k: payload[k] for k in RIG_OPTIONS if k in payload}
+        choices = RIG_OPTIONS
+    for name in ("format", "animation"):
+        if name in choices and name not in options:
+            raise ValueError(f"options.{name} is required")
+    for name, value in options.items():
+        allowed = choices.get(name)
+        if allowed is bool:
+            valid = type(value) is bool
+        elif isinstance(allowed, range):
+            valid = type(value) is int and value in allowed
+        elif allowed and isinstance(value, str):
+            valid = (value if operation == RIG or name == "animation" else value.lower()) in allowed
+        else:
+            valid = False
+        if not valid:
+            raise ValueError(f"invalid {name} for {operation}")
+    if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > 96 * 1024:
+        raise ValueError("operation request exceeds 96 KiB")
+
+
 def load_request(args):
     if args.request == "-":
         payload = json.load(sys.stdin)
     else:
         with open(args.request, encoding="utf-8") as source:
             payload = json.load(source)
+    if isinstance(payload, dict) and "operation" in payload:
+        if args.image_file:
+            raise ValueError("operations do not support --image-file")
+        validate_operation(payload)
+        return payload, None
     if not isinstance(payload, dict) or not isinstance(payload.get("model"), str) or not payload["model"].strip():
         raise ValueError("request must be a JSON object containing model")
     options = payload.get("options")
@@ -132,7 +243,7 @@ def load_request(args):
         if image.stat().st_size > 60 * 1024 * 1024:
             raise ValueError("Base64 image input must be at most 60 MiB")
         content = image.read_bytes()
-        if not (content.startswith(b"\x89PNG\r\n\x1a\n") or content.startswith(b"\xff\xd8\xff")):
+        if not content.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
             raise ValueError("--image-file requires a PNG or JPEG")
         payload["image_base64"] = base64.b64encode(content).decode("ascii")
     if sketch:
@@ -159,7 +270,7 @@ def task_path(task_id):
 def validate_asset_url(url):
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise OperationError("completed task has no valid HTTPS asset URL")
+        raise OperationError("a valid public HTTPS asset URL is required")
     if parsed.hostname == "localhost" or parsed.hostname.endswith(".localhost"):
         raise OperationError("asset URL must use a public host")
     try:
@@ -237,12 +348,20 @@ def parser():
     result.add_argument("--timeout", type=positive_float, default=60)
     commands = result.add_subparsers(dest="command", required=True)
     commands.add_parser("models", help="discover current models, modes, and prices")
+    commands.add_parser("operations", help="list available post-processing operations and prices")
+    commands.add_parser("rigging", help="check Tripo rigging availability and price")
+    upload = commands.add_parser("upload", help="upload an embedded GLB v2 (up to 10 MiB) for processing")
+    upload.add_argument("file")
+    upload.add_argument("--dry-run", action="store_true")
+    upload.add_argument("--confirm-upload", action="store_true")
     for name in ("quote", "create", "run"):
         command = commands.add_parser(name)
-        command.add_argument("--request", required=True, help="generation JSON file, or - for stdin")
+        command.add_argument("--request", required=True, help="generation or operation JSON file, or - for stdin")
         command.add_argument("--image-file", help="local PNG/JPEG single-image reference")
         if name != "quote":
-            command.add_argument("--confirm-paid", action="store_true")
+            confirmation = command.add_mutually_exclusive_group()
+            confirmation.add_argument("--confirm-paid", action="store_true")
+            confirmation.add_argument("--confirm-check", action="store_true", help="submit a free Tripo rigging check")
             command.add_argument("--dry-run", action="store_true")
             command.add_argument("--idempotency-key")
     polling = commands.add_parser("poll")
@@ -269,17 +388,44 @@ def main(argv=None):
     stage = args.command
     try:
         root = base_url(args)
-        if args.command in {"run", "download"} and args.output:
-            if Path(args.output).expanduser().exists() and not args.overwrite:
-                raise ValueError("output exists; choose another path or pass --overwrite")
+        if args.command == "upload":
+            with Path(args.file).expanduser().open("rb") as source:
+                content = source.read(10 * 1024 * 1024 + 1)
+            if len(content) > 10 * 1024 * 1024:
+                raise ValueError("GLB upload exceeds 10 MiB")
+            if (len(content) < 20 or content[:8] != b"glTF\x02\x00\x00\x00"
+                    or int.from_bytes(content[8:12], "little") != len(content) or content[16:20] != b"JSON"):
+                raise ValueError("expected a GLB v2 file with an intact header and JSON chunk")
+            url = root + "/v1/3d/rigging/assets"
+            if args.dry_run:
+                emit({"dry_run": True, "method": "POST", "url": url, "bytes": len(content)})
+                return 0
+            if not args.confirm_upload:
+                raise ValueError("uploading a local GLB requires --confirm-upload")
+            emit(request_json(url, api_key(), args.timeout, payload=content))
+            return 0
+        if (args.command in {"run", "download"} and args.output and not args.overwrite
+                and Path(args.output).expanduser().exists()):
+            raise ValueError("output exists; choose another path or pass --overwrite")
         if args.command in {"quote", "create", "run"}:
             payload, mode = load_request(args)
+            operation = payload.get("operation")
+            endpoint = "/v1/3d/generations"
+            if operation in (RIG, RIG_CHECK):
+                endpoint = "/v1/3d/rigging" + ("/check" if operation == RIG_CHECK else "")
+                del payload["operation"]
+            elif operation:
+                endpoint = "/v1/3d/operations"
             if args.command == "quote":
+                if operation:
+                    raise ValueError("use rigging or operations to query post-processing prices")
                 quote = {"model": payload["model"], "mode": mode, "texture": payload.get("texture", False)}
                 if "options" in payload:
                     quote["options"] = payload["options"]
                 emit(request_json(root + "/v1/3d/quote", api_key(), args.timeout, payload=quote))
                 return 0
+            if operation == RIG_CHECK and getattr(args, "output", None):
+                raise ValueError("a rigging check returns riggable and no output file")
             idempotency_key = args.idempotency_key or "idem_" + uuid.uuid4().hex
             if len(idempotency_key) > 128 or not idempotency_key.strip() or any(ord(char) < 32 or ord(char) > 126 for char in idempotency_key):
                 raise ValueError("idempotency key must contain 1–128 printable ASCII characters")
@@ -287,19 +433,22 @@ def main(argv=None):
                 preview = dict(payload)
                 if "image_base64" in preview:
                     preview["image_base64"] = "<base64 image>"
-                emit({"dry_run": True, "method": "POST", "url": root + "/v1/3d/generations", "idempotency_key": idempotency_key, "payload": preview})
+                emit({"dry_run": True, "method": "POST", "url": root + endpoint, "idempotency_key": idempotency_key, "payload": preview})
                 return 0
-            if not args.confirm_paid:
+            if operation == RIG_CHECK:
+                if not args.confirm_check:
+                    raise ValueError("submitting a free rigging check requires --confirm-check")
+            elif not args.confirm_paid:
                 raise ValueError("creating a paid task requires --confirm-paid; use --dry-run to inspect")
             key = api_key()
             # Preserve the key before a submission can become uncertain.
             emit({"stage": "create", "idempotency_key": idempotency_key}, stream=sys.stderr)
             stage = "create"
             submission_attempted = True
-            task = request_json(root + "/v1/3d/generations", key, args.timeout, payload=payload, idempotency_key=idempotency_key)
+            task = request_json(root + endpoint, key, args.timeout, payload=payload, idempotency_key=idempotency_key)
             task_id = task.get("id")
             if not isinstance(task_id, str) or not task_id:
-                raise OperationError("generation response is missing its task ID", detail=task)
+                raise OperationError("creation response is missing its task ID", detail=task)
             if task.get("status") not in TERMINAL | {"queued", "processing"}:
                 raise OperationError("unknown task status", detail=task)
             if args.command == "create":
@@ -309,8 +458,8 @@ def main(argv=None):
             stage = "poll"
             if task.get("status") not in TERMINAL:
                 task = poll(args, root, key, task_id, wait=True)
-        elif args.command == "models":
-            emit(request_json(root + "/v1/3d/models", api_key(), args.timeout))
+        elif args.command in {"models", "operations", "rigging"}:
+            emit(request_json(root + "/v1/3d/" + args.command, api_key(), args.timeout))
             return 0
         else:
             key = api_key()

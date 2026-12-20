@@ -12,21 +12,39 @@ Run the selected script with `--help` for its exact model-specific flags, limits
 
 | Public model | Command |
 | --- | --- |
-| Seedance 2.5 | `python3 scripts/doubao_seedance_2_5.py` |
-| Seedance 2.5 Flash | `python3 scripts/doubao_seedance_2_5_flash.py` |
-| Seedance 2.0 | `python3 scripts/doubao_seedance_2_0.py` |
-| Seedance 2.0 Fast | `python3 scripts/doubao_seedance_2_0_fast.py` |
-| Seedance 2.0 Mini | `python3 scripts/doubao_seedance_2_0_mini.py` |
-| Seedance 1.5 Pro | `python3 scripts/doubao_seedance_1_5_pro.py` |
-| MiniMax H3 | `python3 scripts/minimax_h3.py` |
+| FLUX 3 Video | `python3 scripts/flux_3_video.py` |
+| Gemini Omni 1.1 Flash | `python3 scripts/gemini_omni_1_1_flash.py` |
+| Gemini Omni 1.2 Flash | `python3 scripts/gemini_omni_1_2_flash.py` |
+| Gemini Omni Flash Preview | `python3 scripts/gemini_omni_flash_preview.py` |
 | Grok Imagine 1.5 Video | `python3 scripts/grok_imagine_1_5_video.py` |
+| HappyWan Prime | `python3 scripts/happywan_prime.py` |
+| HappyWan | `python3 scripts/happywan.py` |
+| Kling 2.6 Motion Control | `python3 scripts/kling_v2_6_motion_control.py` |
 | Kling 2.6 | `python3 scripts/kling_v2_6.py` |
 | Kling 3.0 Turbo | `python3 scripts/kling_v3_0_turbo.py` |
-| Kling V3 | `python3 scripts/kling_v3.py` |
-| Kling V3 Omni | `python3 scripts/kling_v3_omni.py` |
-| Kling Video O1 | `python3 scripts/kling_video_o1.py` |
-| Kling 2.6 Motion Control | `python3 scripts/kling_v2_6_motion_control.py` |
+| Kling 4 | `python3 scripts/kling_v4.py` |
+| Kling 4.0 Flash | `python3 scripts/kling_v4_flash.py` |
+| Kling 4.5 Preview | `python3 scripts/kling_v4_5_preview.py` |
 | Kling V3 Motion Control | `python3 scripts/kling_v3_motion_control.py` |
+| Kling V3 Omni | `python3 scripts/kling_v3_omni.py` |
+| Kling V3 | `python3 scripts/kling_v3.py` |
+| Kling Video O1 | `python3 scripts/kling_video_o1.py` |
+| MiniMax H3 | `python3 scripts/minimax_h3.py` |
+| PixVerse V7 | `python3 scripts/pixverse_v7.py` |
+| Seedance 1.5 Pro | `python3 scripts/doubao_seedance_1_5_pro.py` |
+| Seedance 2.0 Fast | `python3 scripts/doubao_seedance_2_0_fast.py` |
+| Seedance 2.0 Mini | `python3 scripts/doubao_seedance_2_0_mini.py` |
+| Seedance 2.0 | `python3 scripts/doubao_seedance_2_0.py` |
+| Seedance 2.5 Flash | `python3 scripts/doubao_seedance_2_5_flash.py` |
+| Seedance 2.5 | `python3 scripts/doubao_seedance_2_5.py` |
+| Seedance 2.6 | `python3 scripts/doubao_seedance_2_6.py` |
+| Veo 3.1 Fast | `python3 scripts/veo3_1_fast.py` |
+| Vidu Q3 Mix | `python3 scripts/viduq3_mix.py` |
+| Vidu Q3 Pro | `python3 scripts/viduq3_pro.py` |
+| Vidu Q3 Turbo | `python3 scripts/viduq3_turbo.py` |
+| Vidu Q3 | `python3 scripts/viduq3.py` |
+| Vidu Q4 Preview | `python3 scripts/viduq4_preview.py` |
+| Wan 3.0 Video | `python3 scripts/wan3_0_video.py` |
 
 All model commands offer `create` and `run`:
 
@@ -35,7 +53,23 @@ All model commands offer `create` and `run`:
 
 Seedance 2.5 and 2.5 Flash support repeatable `--reference-video HTTPS_URL` and `--reference-image HTTPS_URL` in reference-video mode. Use `--first-frame` and optionally `--last-frame` in frame mode, with the ratio omitted or set to `adaptive`. MiniMax H3 accepts fixed ratios with frame inputs. See the [public video API guide](https://icodeeasy.ai/docs/video-generation/) for media limits.
 
-For a task that already exists, use the model-independent lifecycle tool:
+## Reference media
+
+Read the chosen command's `run --help`. An argument marked `HTTPS_URL` needs a publicly reachable image or video. An argument marked `ASSET_ID` needs a file uploaded under the same account. In an offline example, replace any placeholder `vasset_...` value with the returned ID before submitting.
+
+For asset inputs, upload only media the user has authorized you to send. Keep the `kind` field before the file. Use `kind=video` for a video.
+
+```bash
+curl --fail-with-body -sS https://api.icodeeasy.ai/v1/videos/assets \
+  -H "Authorization: Bearer ${ICODEEASY_API_KEY:?Set your iCodeEasy API key}" \
+  -F 'kind=image' -F 'file=@reference.png;type=image/png'
+```
+
+Use the response's `id` with the model command, for example `--first-frame vasset_...`. Keep it separate from the video task ID. See [upload parameters](https://icodeeasy.ai/en/docs/video-generation/#video-assets-upload) for size and format limits.
+
+## Recover a task
+
+For a task that already exists, use the model-independent lifecycle tool.
 
 ```bash
 mkdir -p ./out

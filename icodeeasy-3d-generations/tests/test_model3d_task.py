@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import base64
-from contextlib import contextmanager, redirect_stderr, redirect_stdout
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import http.client
 import importlib.util
 import io
-import http.client
 import json
 import os
-from pathlib import Path
 import re
 import shlex
 import shutil
@@ -19,10 +16,12 @@ import sys
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
 import urllib.error
 import urllib.request
-
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "model3d_task.py"
 SPEC = importlib.util.spec_from_file_location("model3d_task", SCRIPT)
@@ -41,7 +40,12 @@ def fake_api():
             pass
 
         def do_POST(self):
-            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            data = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.path.endswith("/rigging/assets"):
+                recorded.append((self.command, self.path, dict(self.headers), data))
+                self.send_json(201, {"id": "asset_123", "expires_at": "2030-01-01T12:00:00Z"})
+                return
+            payload = json.loads(data)
             recorded.append((self.command, self.path, dict(self.headers), payload))
             if self.path.endswith("/quote"):
                 body = {"price_rmb": 1.25}
@@ -102,12 +106,120 @@ class Model3DTaskTests(unittest.TestCase):
         installed = self.root / "isolated" / "scripts" / SCRIPT.name
         installed.parent.mkdir(parents=True)
         shutil.copy2(SCRIPT, installed)
-        run = subprocess.run([sys.executable, str(installed), "run", "--request", str(self.request), "--dry-run", "--idempotency-key", "known-key"], env={}, capture_output=True, text=True)
+        run = subprocess.run([sys.executable, str(installed), "run", "--request", str(self.request), "--dry-run", "--idempotency-key", "known-key"], env={}, capture_output=True, text=True, check=False)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         result = json.loads(run.stdout)
         self.assertEqual(result["payload"]["model"], "hy-3d-3.1")
         self.assertEqual(result["idempotency_key"], "known-key")
         self.assertEqual(result["url"], "https://api.icodeeasy.ai/v1/3d/generations")
+
+    def test_post_processing_previews_all_operations_without_network(self):
+        source = {"source_task_id": "3d_completed"}
+        asset = {"asset_id": "asset_123"}
+        for operation, fields in [
+            ("tripo-3d-rigging-check", asset),
+            ("tripo-3d-rigging", {**asset, "rig_type": "biped", "spec": "unity", "out_format": "fbx"}),
+            ("tripo-3d-animation", {**source, "options": {"animation": "preset:walk"}}),
+            ("tripo-3d-format", {**source, "options": {"format": "3MF"}}),
+            ("tripo-3d-texture", {**source, "prompt": "blue ceramic"}),
+            ("tripo-3d-smartsegment", {**asset, "prompt": "handle"}),
+            ("hy-3d-component", {"model_url": "https://example.com/model.FBX?signature=sample"}),
+            ("hy-3d-format", {**asset, "options": {"format": "GIF"}}),
+            ("hy-3d-motion", {"prompt": "jump", "options": {"duration": 12}}),
+            ("hy-3d-retopology", {**asset, "options": {"face_level": "low", "polygon_type": "triangle"}}),
+            ("hy-3d-rigging", {**source, "options": {"motion_type": 48}}),
+            ("hy-3d-texture", {**asset, "image_url": "https://example.com/ref.png",
+                               "options": {"pbr": True, "keep_uv": False}}),
+            ("hy-3d-uv", {"model_url": "https://example.com/cup.obj"}),
+        ]:
+            with self.subTest(operation=operation), patch.object(cli, "request_json", side_effect=AssertionError):
+                payload = {"operation": operation, **fields}
+                self.request.write_text(json.dumps(payload))
+                code, result, _ = invoke(["run", "--request", str(self.request), "--dry-run"])
+                self.assertEqual(code, 0, result)
+                endpoint = {"tripo-3d-rigging-check": "rigging/check", "tripo-3d-rigging": "rigging"}.get(operation, "operations")
+                self.assertEqual(result["url"], f"https://api.icodeeasy.ai/v1/3d/{endpoint}")
+                self.assertEqual(result["payload"], fields if endpoint != "operations" else payload)
+
+    def test_invalid_operations_never_submit(self):
+        source = {"source_task_id": "3d_completed"}
+        for operation, fields in [
+            ("other", source),
+            ("tripo-3d-rigging-check", {**source, "rig_type": "biped"}),
+            ("tripo-3d-rigging", {**source, "out_format": "stl"}),
+            ("tripo-3d-rigging", {**source, "asset_id": "another"}),
+            ("tripo-3d-animation", {"asset_id": "asset", "options": {"animation": "preset:walk"}}),
+            ("tripo-3d-animation", {**source, "options": {"animation": "walk"}}),
+            ("tripo-3d-format", source),
+            ("tripo-3d-texture", source),
+            ("tripo-3d-smartsegment", {"model_url": "https://localhost/a.glb"}),
+            ("hy-3d-component", {"asset_id": "asset"}),
+            ("hy-3d-component", {"model_url": "https://example.com/wrong.glb"}),
+            ("hy-3d-motion", {**source, "prompt": "jump"}),
+            ("hy-3d-motion", {"prompt": "jump", "options": {"duration": True}}),
+            ("hy-3d-motion", {"prompt": "x" * 129}),
+            ("hy-3d-retopology", {**source, "options": {"motion_type": 1}}),
+            ("hy-3d-rigging", {**source, "options": {"motion_type": 49}}),
+            ("hy-3d-texture", {**source, "image_url": "https://example.com/x", "options": {"pbr": 1}}),
+            ("hy-3d-texture", source),
+            ("hy-3d-uv", {"source_task_id": "../other"}),
+            ("hy-3d-uv", {**source, "model": "tripo-h3.5"}),
+        ]:
+            with self.subTest(operation=operation, fields=fields), patch.object(cli, "request_json", side_effect=AssertionError):
+                self.request.write_text(json.dumps({"operation": operation, **fields}))
+                code, result, _ = invoke(["create", "--request", str(self.request), "--dry-run"])
+                self.assertEqual(code, 1, result)
+
+    def test_operation_catalogs_confirmation_and_task_recovery(self):
+        with fake_api() as (root, requests, states):
+            for cmd in ("operations", "rigging"):
+                self.assertEqual(invoke([cmd], root=root)[0], 0)
+                self.assertEqual(requests[-1][:2], ("GET", "/v1/3d/" + cmd))
+            for operation, endpoint, flag in [
+                ("tripo-3d-rigging-check", "rigging/check", "--confirm-check"),
+                ("tripo-3d-rigging", "rigging", "--confirm-paid"),
+                ("hy-3d-uv", "operations", "--confirm-paid"),
+            ]:
+                request = {"operation": operation, "source_task_id": "3d_completed"}
+                self.request.write_text(json.dumps(request))
+                args = ["run", "--request", str(self.request), "--interval", "0.001", "--idempotency-key", operation]
+                requests.clear()
+                with patch.object(cli, "request_json", side_effect=AssertionError):
+                    self.assertEqual(invoke(args, root=root)[0], 1)
+                    wrong = "--confirm-check" if flag == "--confirm-paid" else "--confirm-paid"
+                    self.assertEqual(invoke([*args, wrong], root=root)[0], 1)
+                    self.assertEqual(invoke(["quote", "--request", str(self.request)], root=root)[0], 1)
+                states[:] = ["processing", "completed"]
+                code, result, _ = invoke([*args, flag], root=root)
+                self.assertEqual(code, 0, result)
+                self.assertEqual([r[:2] for r in requests], [
+                    ("POST", "/v1/3d/" + endpoint),
+                    ("GET", "/v1/3d/tasks/3d_same_task"),
+                    ("GET", "/v1/3d/tasks/3d_same_task"),
+                ])
+                self.assertEqual(requests[0][2]["Idempotency-Key"], operation)
+                self.assertEqual(requests[0][3], request if endpoint == "operations" else {"source_task_id": "3d_completed"})
+
+    def test_local_glb_upload_is_explicit_and_binary(self):
+        glb = self.root / "model.glb"
+        part = b'{"asset":{"version":"2.0"}} '
+        content = b"glTF" + (2).to_bytes(4, "little") + (20 + len(part)).to_bytes(4, "little")
+        content += len(part).to_bytes(4, "little") + b"JSON" + part
+        with patch.object(cli, "request_json", side_effect=AssertionError):
+            glb.write_bytes(b"wrong")
+            self.assertEqual(invoke(["upload", str(glb), "--confirm-upload"])[0], 1)
+            glb.write_bytes(content)
+            self.assertEqual(invoke(["upload", str(glb)])[0], 1)
+            code, preview, _ = invoke(["upload", str(glb), "--dry-run"])
+            self.assertEqual(code, 0, preview)
+            self.assertEqual(preview["bytes"], len(content))
+        with fake_api() as (root, requests, _):
+            code, result, _ = invoke(["upload", str(glb), "--confirm-upload"], root=root)
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result["id"], "asset_123")
+        self.assertEqual(requests[0][:2], ("POST", "/v1/3d/rigging/assets"))
+        self.assertEqual(requests[0][2]["Content-Type"], "model/gltf-binary")
+        self.assertEqual(requests[0][3], content)
 
     def test_installed_hy30_sketch_example_runs_offline(self):
         skill = "hunyuan-3d-3-0-icodeeasy"

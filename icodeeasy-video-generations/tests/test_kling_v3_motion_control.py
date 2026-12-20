@@ -48,7 +48,7 @@ class KlingV3MotionControlTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual(build_motion_payload(MODEL_SPEC, run_args)["mode"], "pro")
+        self.assertEqual(build_motion_payload(MODEL_SPEC, run_args)["motion_mode"], "pro")
         self.assertEqual(run_args.output, "result.mp4")
 
 

@@ -1,6 +1,6 @@
 ---
 name: icodeeasy-video-generations
-description: Use for iCodeEasy video task recovery, video models without a dedicated skill, or when explicitly invoking $icodeeasy-video-generations.
+description: Use for iCodeEasy video task recovery, selecting or comparing supported video workflows, or explicitly invoking $icodeeasy-video-generations.
 ---
 
 # iCodeEasy Video Generations
@@ -16,7 +16,7 @@ Create asynchronous video tasks through the iCodeEasy Video API. Use the model-s
 
 When a task ID has been returned, a polling 404, timeout, or download error does not establish that generation failed. Retain that ID and retry the existing task. If `status` is `succeeded` and `error.stage` is `download`, tell the user the video was generated and only retrieval failed; use `video_task.py download` again. Report a confirmed generation failure only when the task response has `status: failed`. Successful videos can also be recovered from the API Key owner's [usage details](https://icodeeasy.ai/dashboard/logs/).
 
-Credentials are read from `ICODEEASY_API_KEY`, then `OPENAI_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. Do not print, save, or commit keys. Public HTTPS reference URLs are accepted where that model's help says they are supported.
+Credentials are read from `ICODEEASY_API_KEY`, then `OPENAI_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. Do not print, save, or commit keys. For media inputs, check whether the command expects a public HTTPS URL or an uploaded asset ID. See [reference media](references/api.md#reference-media) for the upload procedure.
 
 ## Example
 

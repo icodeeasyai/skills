@@ -41,4 +41,4 @@ JSON
 )
 ```
 
-每次调用会在 `out/audio/` 下生成独立目录。分段合成时保持音色和格式一致，按原文顺序交付各段音频。更改格式时同步修改请求、检查的响应类型和文件扩展名。失败时用 HTTP 状态和 `X-Request-Id` 排查。提交超时或断线时，先从用量记录确认是否已结算，再决定是否重新提交。 [API 参数](https://icodeeasy.ai/docs/qwen3-tts-flash/?utm_source=icodeeasy_skills&utm_medium=owned)
+每次调用会在 `out/audio/` 下生成独立目录。分段合成时保持音色和格式一致，按原文顺序交付各段音频。下载后保留原始 WAV 格式。失败时用 HTTP 状态和 `X-Request-Id` 排查。提交超时或断线时，先从用量记录确认是否已结算，再决定是否重新提交。 [API 参数](https://icodeeasy.ai/docs/qwen3-tts-flash/?utm_source=icodeeasy_skills&utm_medium=owned)

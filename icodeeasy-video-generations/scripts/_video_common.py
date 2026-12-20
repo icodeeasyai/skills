@@ -86,7 +86,7 @@ class StandardModelSpec:
     ratio_choices: tuple[str, ...]
     default_ratio: str
     duration_choices: tuple[int, ...]
-    default_duration: int
+    default_duration: int | None
     supports_audio: bool
     default_audio: bool | None
     supports_first_frame: bool
@@ -96,6 +96,10 @@ class StandardModelSpec:
     reference_image_role: str | None = None
     max_reference_videos: int = 0
     frame_ratio: str | None = None
+    owned_assets: bool = False
+    optional_prompt: bool = False
+    configure: Callable[[argparse.ArgumentParser], None] | None = None
+    finish_payload: Callable[[argparse.Namespace, dict[str, Any]], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -145,10 +149,18 @@ class _StandardArgumentParser(argparse.ArgumentParser):
         return parsed
 
 
+def validate_asset_id(value: str) -> str:
+    if not re.fullmatch(r"vasset_[A-Za-z0-9_-]+", value):
+        raise argparse.ArgumentTypeError("Upload media first and pass the returned vasset_ ID.")
+    return value
+
+
 def build_standard_parser(spec: StandardModelSpec) -> argparse.ArgumentParser:
     """Build the shared create/run CLI while exposing only a model's capabilities."""
 
     parser = _StandardArgumentParser(description=spec.canonical_id, spec=spec)
+    media_type = validate_asset_id if spec.owned_assets else validate_https_url
+    media_arg = "ASSET_ID" if spec.owned_assets else "HTTPS_URL"
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--trust-custom-base-url", action="store_true")
     parser.add_argument("--allow-insecure-localhost", action="store_true")
@@ -169,10 +181,13 @@ def build_standard_parser(spec: StandardModelSpec) -> argparse.ArgumentParser:
             "--resolution", choices=spec.resolution_choices, default=spec.default_resolution
         )
         command.add_argument("--ratio", choices=spec.ratio_choices)
-        command.add_argument(
-            "--duration", type=positive_int, choices=spec.duration_choices,
-            default=spec.default_duration,
-        )
+        if spec.duration_choices:
+            command.add_argument(
+                "--duration", type=positive_int, choices=spec.duration_choices,
+                default=spec.default_duration,
+            )
+        else:
+            command.set_defaults(duration=None)
         if spec.supports_audio:
             command.add_argument(
                 "--generate-audio",
@@ -180,19 +195,19 @@ def build_standard_parser(spec: StandardModelSpec) -> argparse.ArgumentParser:
                 default=spec.default_audio,
             )
         if spec.supports_first_frame:
-            command.add_argument("--first-frame", type=validate_https_url)
+            command.add_argument("--first-frame", type=media_type, metavar=media_arg)
         if spec.supports_last_frame:
-            command.add_argument("--last-frame", type=validate_https_url)
+            command.add_argument("--last-frame", type=media_type, metavar=media_arg)
         if spec.max_reference_images:
             command.add_argument(
                 "--reference-image",
                 action="append",
                 default=[],
-                type=validate_https_url,
+                type=media_type, metavar=media_arg,
             )
         if spec.max_reference_videos:
             command.add_argument(
-                "--reference-video", action="append", default=[], type=validate_https_url,
+                "--reference-video", action="append", default=[], type=media_type, metavar=media_arg,
             )
         command.add_argument("--confirm-paid", action="store_true")
         command.add_argument("--dry-run", action="store_true")
@@ -202,6 +217,8 @@ def build_standard_parser(spec: StandardModelSpec) -> argparse.ArgumentParser:
             command.add_argument("--overwrite", action="store_true")
             command.add_argument("--interval", type=positive_float, default=5)
             command.add_argument("--max-wait", type=positive_float, default=900)
+        if spec.configure:
+            spec.configure(command)
     return parser
 
 
@@ -210,20 +227,23 @@ def build_standard_payload(spec: StandardModelSpec, args: argparse.Namespace) ->
 
     if spec.validate is not None:
         spec.validate(args)
-    prompt = load_prompt(args.prompt, args.prompt_file)
+    read_prompt = load_optional_prompt if spec.optional_prompt else load_prompt
+    prompt = read_prompt(args.prompt, args.prompt_file)
     content: list[dict[str, str]] = []
+    image_key = "asset_id" if spec.owned_assets else "image_url"
+    video_key = "asset_id" if spec.owned_assets else "video_url"
     first_frame = getattr(args, "first_frame", None)
     last_frame = getattr(args, "last_frame", None)
     if first_frame:
         content.append(
-            {"type": "image_url", "image_url": first_frame, "role": "first_frame"}
+            {"type": "image_url", image_key: first_frame, "role": "first_frame"}
         )
     if last_frame:
         content.append(
-            {"type": "image_url", "image_url": last_frame, "role": "last_frame"}
+            {"type": "image_url", image_key: last_frame, "role": "last_frame"}
         )
     for image_url in getattr(args, "reference_image", []):
-        image = {"type": "image_url", "image_url": image_url}
+        image = {"type": "image_url", image_key: image_url}
         if spec.reference_image_role is not None:
             image["role"] = spec.reference_image_role
         content.append(image)
@@ -240,7 +260,7 @@ def build_standard_payload(spec: StandardModelSpec, args: argparse.Namespace) ->
         )
     for video_url in reference_videos:
         content.append(
-            {"type": "video_url", "video_url": video_url, "role": "reference_video"}
+            {"type": "video_url", video_key: video_url, "role": "reference_video"}
         )
 
     ratio = args.ratio or spec.default_ratio
@@ -261,15 +281,19 @@ def build_standard_payload(spec: StandardModelSpec, args: argparse.Namespace) ->
 
     payload: dict[str, Any] = {
         "model": spec.canonical_id,
-        "prompt": prompt,
         "resolution": args.resolution,
         "ratio": ratio,
-        "duration": args.duration,
     }
+    if prompt:
+        payload["prompt"] = prompt
+    if args.duration is not None:
+        payload["duration"] = args.duration
     if content:
         payload["content"] = content
-    if spec.supports_audio:
+    if spec.supports_audio and args.generate_audio is not None:
         payload["generate_audio"] = args.generate_audio
+    if spec.finish_payload:
+        spec.finish_payload(args, payload)
     return payload
 
 
@@ -320,8 +344,8 @@ def build_motion_payload(spec: MotionModelSpec, args: argparse.Namespace) -> dic
     return {
         "model": spec.canonical_id,
         "prompt": prompt,
-        "mode": args.mode,
-        "orientation": args.orientation,
+        "motion_mode": args.mode,
+        "character_orientation": args.orientation,
         "keep_original_sound": args.keep_original_sound,
         "content": [
             {

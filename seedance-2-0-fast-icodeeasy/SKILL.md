@@ -13,8 +13,6 @@ description: Use when generating Seedance 2.0 Fast videos (doubao-seedance-2.0-f
 
 默认开启音轨，可加 `--no-generate-audio` 关闭。比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
 
-脚本还提供一张普通参考图的 `--reference-image HTTPS_URL`，使用前用 `run --help` 核对组合。
-
 先用下列命令离线预检。用户授权付费生成后，用 `--confirm-paid` 替换 `--dry-run`，并先创建输出目录。
 
 ```bash

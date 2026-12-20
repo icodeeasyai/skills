@@ -1,0 +1,22 @@
+---
+name: minimax-h3-image-icodeeasy
+description: Use to generate or edit images with MiniMax H3 Image (minimax-h3-image) on iCodeEasy or when invoking $minimax-h3-image-icodeeasy.
+---
+
+# MiniMax H3 Image
+
+固定使用 `minimax-h3-image`。文本和参考图均用 `generate`，提示词最多 32000 字符，可附加最多 16 张参考图。分辨率有 `1k`、`2k`（默认）、`4k`，比例支持 `auto` 或 1:3 至 3:1。精确尺寸改用 `--size 1600x900`，总像素须为 655360–20000000，省略分辨率和比例。用 `--output-format` 选择 `jpeg`、`png` 或 `webp`。
+
+参考图用 `--image-file ./reference.png` 或 `--image-url HTTPS_URL` 传入，使用 PNG、JPEG 或 WebP。
+
+同时安装 `icodeeasy-image-generations`。将[共享图片脚本](../icodeeasy-image-generations/scripts/generate_image.py)解析为绝对路径，从用户项目目录离线预检。
+
+```bash
+python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image.py generate \
+  --base-url https://api.icodeeasy.ai --model minimax-h3-image --prompt "雨后石桥上搁着一把红伞，电影剧照" \
+  --resolution 2k --aspect-ratio 16:9 --output-format png --async --wait --download-dir ./out/images --json --dry-run
+```
+
+用户明确要求付费生成时才移除 `--dry-run`。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。中断时用同一脚本的 `poll TASK_ID --base-url https://api.icodeeasy.ai --wait --download-dir ./out/images --json` 取回原任务。交付实际型号和 `downloads` 中的本地文件绝对路径。
+
+[查看价格](https://icodeeasy.ai/models/minimax-h3-image/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/minimax-h3-image/?utm_source=icodeeasy_skills&utm_medium=owned#playground) · [API 参数](https://icodeeasy.ai/docs/model-minimax-h3-image/?utm_source=icodeeasy_skills&utm_medium=owned)

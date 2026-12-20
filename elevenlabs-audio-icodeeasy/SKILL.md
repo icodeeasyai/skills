@@ -14,7 +14,7 @@ Use the [audio script](scripts/generate_audio.py) with Python 3 and the exact mo
 | `eleven-multilingual-v2` | Text to speech | 10,000 Unicode characters |
 | `elevenlabs-sfx-v3` | Text to sound effect | 450 Unicode characters and 1–30 whole seconds |
 
-Run the script from the user's project directory using its actual absolute path. Use `--text` for a short request or `--text-file` with a UTF-8 source file. Use `--dry-run` to inspect the request locally. After the user requests a generation, use `--confirm-paid` in place of `--dry-run` to make one billable request. The script reads the iCodeEasy account key from `ICODEEASY_API_KEY`. Use `--host` to select the official Asia backup domain when needed.
+Run the script from the user's project directory using its actual absolute path. Use `--text` for a short request or `--text-file` with a UTF-8 source file. Use `--dry-run` to inspect the request locally. After the user requests a generation, use `--confirm-paid` in place of `--dry-run` to make one billable request. The script reads the iCodeEasy account key from `ICODEEASY_API_KEY`. If needed, use `--host` to select `jp.icodeeasy.ai`, `us.icodeeasy.ai`, `sg.icodeeasy.ai` or `hk.icodeeasy.ai`.
 
 The script saves the MP3 under `out/audio/` by default. Use `--output` to select a new `.mp3` path. Return the selected model and saved path. For a timeout or disconnect, check usage before resubmitting. Use the `X-Request-Id` for troubleshooting when available. [Usage history](https://icodeeasy.ai/dashboard/logs/)
 

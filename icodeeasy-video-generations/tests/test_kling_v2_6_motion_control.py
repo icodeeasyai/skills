@@ -33,8 +33,8 @@ class KlingV26MotionControlTests(unittest.TestCase):
             {
                 "model": "kling-v2-6-motion-control",
                 "prompt": "",
-                "mode": "std",
-                "orientation": "image",
+                "motion_mode": "std",
+                "character_orientation": "image",
                 "keep_original_sound": True,
                 "content": [
                     {
@@ -71,7 +71,7 @@ class KlingV26MotionControlTests(unittest.TestCase):
 
         payload = build_motion_payload(MODEL_SPEC, args)
         self.assertEqual(payload["model"], "kling-v2-6-motion-control")
-        self.assertEqual((payload["mode"], payload["orientation"]), ("pro", "video"))
+        self.assertEqual((payload["motion_mode"], payload["character_orientation"]), ("pro", "video"))
         self.assertFalse(payload["keep_original_sound"])
         self.assertEqual(payload["prompt"], "Match the dancer's movement")
 

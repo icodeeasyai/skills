@@ -146,20 +146,22 @@ class ImageCLITests(unittest.TestCase):
     def test_nano_banana_3_rejects_unsupported_options_without_network(self):
         for options in (
             ("--n", "2"),
-            ("--resolution", "2k"),
+            ("--resolution", "3k"),
             ("--aspect-ratio", "16:9"),
             ("--size", "2048x2048"),
             ("--seed", "5"),
             ("--quality", "high"),
-            ("--image-url", "https://example.test/ref.jpg"),
+            ("--image-url", "https://example.test/ref.jpg", "--resolution", "2k"),
+            ("--image-url", "https://example.test/ref.jpg", "--image-file", "not-read.jpg"),
             ("--image-file", "not-read.jpg"),
+            ("--resolution", "4k", "--transparent"),
         ):
             with self.subTest(options=options), self.assertRaises(image.UserError):
                 image.build_payload(
                     self.parse("--model", "gemini-nano-banana-3", *options),
                     require_reference=False,
                 )
-        with self.assertRaisesRegex(image.UserError, "text-to-image"):
+        with self.assertRaisesRegex(image.UserError, "require a reference image"):
             image.build_payload(self.parse("--model", "gemini-nano-banana-3"), require_reference=True)
 
     def test_original_static_edit_posts_reference_and_selected_options(self):

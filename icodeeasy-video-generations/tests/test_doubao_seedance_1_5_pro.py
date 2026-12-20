@@ -34,10 +34,18 @@ class Seedance15ProTests(unittest.TestCase):
             with self.subTest(arguments=arguments), self.assertRaises(SystemExit):
                 parser.parse_args(arguments)
 
-    def test_rejects_unsupported_frame_and_reference_options(self) -> None:
+    def test_accepts_first_and_last_frame_roles(self) -> None:
+        parser = build_standard_parser(MODEL_SPEC)
+        first = ["run", "--prompt", "Move", "--first-frame", "https://cdn.example/first.png"]
+        for extra, roles in [([], ["first_frame"]),
+                             (["--last-frame", "https://cdn.example/last.png"], ["first_frame", "last_frame"])]:
+            payload = build_standard_payload(MODEL_SPEC, parser.parse_args(first + extra))
+            self.assertEqual([item["role"] for item in payload["content"]], roles)
+            self.assertEqual(payload["ratio"], "9:16")
+
+    def test_rejects_last_frame_alone_and_unsupported_reference_options(self) -> None:
         parser = build_standard_parser(MODEL_SPEC)
         for arguments in (
-            ("create", "--prompt", "x", "--first-frame", "https://cdn.example/first.png"),
             ("create", "--prompt", "x", "--last-frame", "https://cdn.example/last.png"),
             ("create", "--prompt", "x", "--reference-image", "https://cdn.example/reference.png"),
         ):

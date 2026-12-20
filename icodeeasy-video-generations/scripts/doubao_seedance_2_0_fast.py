@@ -18,9 +18,8 @@ MODEL_SPEC = StandardModelSpec(
     default_audio=True,
     supports_first_frame=True,
     supports_last_frame=True,
-    max_reference_images=1,
+    max_reference_images=0,
     validate=require_first_frame_for_last_frame,
-    reference_image_role="reference_image",
 )
 
 

@@ -54,6 +54,48 @@ CATALOG = [
     ("eleven-v3", "eleven-v3", False, ('eleven-v3-icodeeasy',)),
     ("eleven-v4", "eleven-v4", False, ('eleven-v4-icodeeasy',)),
     ("eleven-multilingual-v2", "eleven-multilingual-v2", False, ('eleven-multilingual-v2-icodeeasy',)),
+    ("kling-v4-flash", "model-kling-v4-flash", True, ('kling-v4-flash-icodeeasy',)),
+    ("muse-image", "model-muse-image", True, ('muse-image-icodeeasy',)),
+    ("hy-image-v3-5-preview", "model-hy-image-v3-5-preview", True, ('hy-image-v3-5-preview-icodeeasy',)),
+    ("qwen-image-3-0", "model-qwen-image-3-0", True, ('qwen-image-3-0-icodeeasy',)),
+    ("qwen-image-3-0-pro", "model-qwen-image-3-0-pro", True, ('qwen-image-3-0-pro-icodeeasy',)),
+    ("grok-imagine-2-0-fast", "model-grok-imagine-2-0-fast", True, ('grok-imagine-2-0-fast-icodeeasy',)),
+    ("grok-imagine-image-2-0", "model-grok-imagine-image-2-0", True, ('grok-imagine-image-2-0-icodeeasy',)),
+    ("gemini-3-1-flash-image-preview", "model-gemini-3-1-flash-image-preview", True, ('gemini-3-1-flash-image-preview-icodeeasy',)),
+    ("gemini-3-1-flash-lite-image", "model-gemini-3-1-flash-lite-image", True, ('gemini-3-1-flash-lite-image-icodeeasy',)),
+    ("gemini-2-5-flash-image", "model-gemini-2-5-flash-image", True, ('gemini-2-5-flash-image-icodeeasy',)),
+    ("grok-imagine-1-0", "model-grok-imagine-1-0", True, ('grok-imagine-1-0-icodeeasy',)),
+    ("gemini-3-pro-image-preview", "model-gemini-3-pro-image-preview", True, ('gemini-3-pro-image-preview-icodeeasy',)),
+    ("gemini-nano-banana-2-1", "model-gemini-nano-banana-2-1", True, ('gemini-nano-banana-2-1-icodeeasy',)),
+    ("midjourney", "model-midjourney", True, ('midjourney-icodeeasy',)),
+    ("minimax-h3-image", "model-minimax-h3-image", True, ('minimax-h3-image-icodeeasy',)),
+    ("minimax-h3-image-highspeed", "model-minimax-h3-image-highspeed", True, ('minimax-h3-image-highspeed-icodeeasy',)),
+    ("doubao-seedance-2-6", "model-doubao-seedance-2-6", True, ('seedance-2-6-icodeeasy',)),
+    ("kling-v2-6", "model-kling-v2-6", True, ('kling-v2-6-icodeeasy',)),
+    ("kling-3-0-turbo", "model-kling-3-0-turbo", True, ('kling-3-0-turbo-icodeeasy',)),
+    ("kling-v3", "model-kling-v3", True, ('kling-v3-icodeeasy',)),
+    ("kling-v3-omni", "model-kling-v3-omni", True, ('kling-v3-omni-icodeeasy',)),
+    ("kling-video-o1", "model-kling-video-o1", True, ('kling-video-o1-icodeeasy',)),
+    ("kling-v2-6-motion-control", "model-kling-v2-6-motion-control", True, ('kling-v2-6-motion-control-icodeeasy',)),
+    ("kling-v3-motion-control", "model-kling-v3-motion-control", True, ('kling-v3-motion-control-icodeeasy',)),
+    ("grok-imagine-1-5-video", "model-grok-imagine-1-5-video", True, ('grok-imagine-1-5-video-icodeeasy',)),
+    ("kling-v4", "model-kling-v4", True, ('kling-v4-icodeeasy',)),
+    ("flux-3-video", "model-flux-3-video", True, ('flux-3-video-icodeeasy',)),
+    ("viduq4-preview", "model-viduq4-preview", True, ('viduq4-preview-icodeeasy',)),
+    ("viduq3", "model-viduq3", True, ('viduq3-icodeeasy',)),
+    ("viduq3-pro", "model-viduq3-pro", True, ('viduq3-pro-icodeeasy',)),
+    ("viduq3-turbo", "model-viduq3-turbo", True, ('viduq3-turbo-icodeeasy',)),
+    ("viduq3-mix", "model-viduq3-mix", True, ('viduq3-mix-icodeeasy',)),
+    ("gemini-omni-1-1-flash", "model-gemini-omni-1-1-flash", True, ('gemini-omni-1-1-flash-icodeeasy',)),
+    ("gemini-omni-flash-preview", "model-gemini-omni-flash-preview", True, ('gemini-omni-flash-preview-icodeeasy',)),
+    ("gemini-omni-1-2-flash", "model-gemini-omni-1-2-flash", True, ('gemini-omni-1-2-flash-icodeeasy',)),
+    ("veo3-1-fast", "model-veo3-1-fast", True, ('veo3-1-fast-icodeeasy',)),
+    ("wan3-0-video", "model-wan3-0-video", True, ('wan3-0-video-icodeeasy',)),
+    ("kling-v4-5-preview", "model-kling-v4-5-preview", True, ('kling-v4-5-preview-icodeeasy',)),
+    ("happywan", "model-happywan", True, ('happywan-icodeeasy',)),
+    ("happywan-prime", "model-happywan-prime", True, ('happywan-prime-icodeeasy',)),
+    ("pixverse-v7", "model-pixverse-v7", True, ('pixverse-v7-icodeeasy',)),
+    ("seed-audio-1-5", "music-generation", True, ('seed-audio-1-5-icodeeasy',)),
     ("tripo-h3-1", "tripo-h3-1", False, ('tripo-h3-1-icodeeasy',)),
     ("tripo-h3-5", "tripo-h3-5", False, ('tripo-h3-5-icodeeasy',)),
     ("tripo-p1", "tripo-p1", False, ('tripo-p1-icodeeasy',)),
@@ -65,6 +107,29 @@ CATALOG = [
 
 
 class PublicLinks(unittest.TestCase):
+    def test_install_commands_include_every_skill_once_with_its_runner(self):
+        catalog = {name for _, _, _, names in CATALOG for name in names}
+        runners = {"icodeeasy-image-generations", "icodeeasy-3d-generations",
+                   "icodeeasy-video-generations", "elevenlabs-audio-icodeeasy"}
+        self.assertSetEqual({p.parent.name for p in ROOT.glob("*/SKILL.md")}, catalog | runners)
+        for filename in ("README.md", "README.en.md"):
+            body = (ROOT / filename).read_text(encoding="utf-8")
+            blocks = re.findall(r"^  set -- (.+?)\n  curl ", body, re.DOTALL | re.MULTILINE)
+            self.assertEqual(len(blocks), 3, filename)
+            installed = []
+            for block in blocks:
+                group = shlex.split(block.replace("\\\n", " "))
+                installed.extend(group)
+                for name in group:
+                    skill = (ROOT / name / "SKILL.md").read_text(encoding="utf-8")
+                    self.assertIn(f"name: {name}\n", skill)
+                    if name in catalog:
+                        self.assertIn(f"]({name}/SKILL.md)", body, filename)
+                    for runner in runners:
+                        if f"../{runner}/" in skill:
+                            self.assertIn(runner, group, name)
+            self.assertCountEqual(installed, catalog | runners, filename)
+
     def test_model_resources(self):
         for slug, guide, trial, skills in CATALOG:
             model = f"https://icodeeasy.ai/models/{slug}/{SOURCE}"

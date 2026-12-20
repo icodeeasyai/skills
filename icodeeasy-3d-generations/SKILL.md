@@ -1,6 +1,6 @@
 ---
 name: icodeeasy-3d-generations
-description: Use for iCodeEasy 3D model discovery, quoting, or task recovery, or when explicitly invoking $icodeeasy-3d-generations.
+description: Use for iCodeEasy 3D model discovery, quotes, task recovery, Tripo or Hunyuan rigging, animation, texture, segmentation, UVs, retopology and file conversion, or when invoking $icodeeasy-3d-generations.
 ---
 
 # iCodeEasy 3D Generations
@@ -26,6 +26,10 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
 ```
 
 `quote` 从同一生成请求推导 `mode`，携带相同的 `model`、`texture` 和 `options`。读取实际 `price_rmb`，查询报价不会创建任务。`--dry-run` 可离线预检，无需密钥。
+
+## 已有模型的后处理和动画
+
+需要转换格式、贴图、拆件、绑骨、重拓扑或生成动作时，先读[操作参数和示例](references/operations.md)。用 `operations` 查看可用操作和单次报价，用 `rigging` 查询 Tripo 绑骨与免费检查的可用性。后处理请求指定 `operation`，省略生成请求中的 `model`。使用同一脚本的 `create`、`run`、`poll` 和 `download`。
 
 ## 生成与恢复
 

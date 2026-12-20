@@ -55,6 +55,7 @@ CATALOG = [
     ("eleven-v4", "eleven-v4", False, ('eleven-v4-icodeeasy',)),
     ("eleven-multilingual-v2", "eleven-multilingual-v2", False, ('eleven-multilingual-v2-icodeeasy',)),
     ("tripo-h3-1", "tripo-h3-1", False, ('tripo-h3-1-icodeeasy',)),
+    ("tripo-h3-5", "tripo-h3-5", False, ('tripo-h3-5-icodeeasy',)),
     ("tripo-p1", "tripo-p1", False, ('tripo-p1-icodeeasy',)),
     ("tripo-p2", "tripo-p2", False, ('tripo-p2-icodeeasy',)),
     ("hy-3d-3-1", "hy-3d-3-1", False, ('hunyuan-3d-3-1-icodeeasy',)),

@@ -138,6 +138,7 @@ The general [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) 
 | Hunyuan 3D 3.0 | [hunyuan-3d-3-0-icodeeasy](hunyuan-3d-3-0-icodeeasy/SKILL.md) |
 | Hunyuan 3D Express | [hunyuan-3d-express-icodeeasy](hunyuan-3d-express-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
+| Tripo H3.5 | [tripo-h3-5-icodeeasy](tripo-h3-5-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
 | Tripo P2 | [tripo-p2-icodeeasy](tripo-p2-icodeeasy/SKILL.md) |
 | Seedance 2.5 | [seedance-2-5-icodeeasy](seedance-2-5-icodeeasy/SKILL.md) |
@@ -159,7 +160,7 @@ Install or update the model skills and their shared scripts with the command bel
   trap 'rm -rf "$update_dir"' EXIT
   set -- icodeeasy-3d-generations icodeeasy-video-generations \
          hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy \
-         tripo-h3-1-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
+         tripo-h3-1-icodeeasy tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
          seedance-2-5-icodeeasy seedance-2-5-flash-icodeeasy \
          seedance-2-0-icodeeasy seedance-2-0-fast-icodeeasy seedance-2-0-mini-icodeeasy \
          seedance-1-5-pro-icodeeasy minimax-h3-icodeeasy

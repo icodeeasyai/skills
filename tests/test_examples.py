@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,6 +64,31 @@ class OfflineExamples(unittest.TestCase):
             self.assertIn("](../hunyuan-3d-3-0-icodeeasy/SKILL.md)", tutorial)
             self.assertIn(f"](https://icodeeasy.ai{prefix}/docs/hy-3d-3-0/"
                           "?utm_source=icodeeasy_skills&utm_medium=owned)", tutorial)
+
+    def test_tripo_h35_examples_use_shared_runner(self):
+        skill = ROOT / "tripo-h3-5-icodeeasy" / "SKILL.md"
+        runner = ROOT / "icodeeasy-3d-generations" / "scripts" / "model3d_task.py"
+        requests = [json.loads(sample) for sample in re.findall(
+            r"```json\n(.*?)\n```", skill.read_text(encoding="utf-8"), re.DOTALL
+        )]
+        self.assertEqual(len(requests), 2)
+        for payload, field in zip(requests, ("prompt", "image_views")):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
+                self.assertEqual(payload["model"], "tripo-h3.5")
+                self.assertIn(field, payload)
+                if field == "image_views":
+                    self.assertEqual(set(payload[field]), {"front", "left"})
+                result = subprocess.check_output(
+                    [sys.executable, str(runner), "run", "--request", "-",
+                     "--dry-run", "--output", "preview.glb"],
+                    cwd=directory, env={"PATH": os.defpath}, input=json.dumps(payload),
+                    text=True, timeout=30,
+                )
+                preview = json.loads(result)
+                self.assertTrue(preview["dry_run"])
+                self.assertEqual(preview["url"], "https://api.icodeeasy.ai/v1/3d/generations")
+                self.assertEqual(preview["payload"], payload)
+                self.assertEqual(list(Path(directory).iterdir()), [])
 
     def test_controlled_image_pair(self):
         scene = self.preview("compare", "--ratio", "1:1")

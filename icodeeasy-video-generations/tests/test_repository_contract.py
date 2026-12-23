@@ -21,6 +21,7 @@ EXPECTED_MODEL_SCRIPTS = (
     "doubao_seedance_2_5.py",
     "doubao_seedance_2_5_flash.py",
     "doubao_seedance_2_6.py",
+    "doubao_seedance_2_6_flash.py",
     "flux_3_video.py",
     "gemini_omni_1_1_flash.py",
     "gemini_omni_1_2_flash.py",
@@ -165,6 +166,7 @@ class RepositoryContractTests(unittest.TestCase):
         snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
         self.assertEqual(snapshot["source_catalog"], "video-relay/internal/capability/catalog.json")
         self.assertEqual(snapshot["source_commit"], "7ae9a07f5c2f4956e792fcfc4a754d55ff93782c")
+        self.assertEqual(snapshot["seedance_26_flash_source_blob"], "376f960f24f2e4ed94e6417728c7831a7cff4604")
         models = snapshot["models"]
         self.assertEqual(set(models), set(EXPECTED_MODEL_SCRIPTS))
 

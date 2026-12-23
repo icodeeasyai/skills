@@ -120,6 +120,38 @@ class VideoPayloadTests(unittest.TestCase):
         self.preview(*args, "--last-frame", one, reject=True)
         self.preview(*args, "--resolution", "480p", reject=True)
 
+    def test_seedance26_flash_defaults_and_bounds(self):
+        script = "doubao_seedance_2_6_flash"
+        args = (script, "--prompt", "Sunrise")
+        self.assertEqual(self.preview(*args), {
+            "model": "doubao-seedance-2-6-flash", "prompt": "Sunrise", "generate_audio": True,
+            "resolution": "720p", "duration": 4, "ratio": "9:16",
+        })
+        self.preview(script, reject=True)
+        for flags in (("--duration", "3"), ("--duration", "31"), ("--resolution", "4K")):
+            self.preview(*args, *flags, reject=True)
+
+    def test_seedance26_flash_frames_and_references(self):
+        args = ("doubao_seedance_2_6_flash", "--prompt", "Sunrise")
+        image = "https://example.com/first.jpg"
+        last = "https://example.com/last.jpg"
+        clip = ("--reference-video", "https://example.com/clip.mp4")
+        ref = ("--reference-image", image)
+        frames = self.preview(*args, "--first-frame", image, "--last-frame", last,
+                              "--resolution", "480p", "--duration", "30")
+        self.assertEqual(frames["ratio"], "adaptive")
+        self.assertEqual([item["role"] for item in frames["content"]], ["first_frame", "last_frame"])
+        self.assertEqual(self.preview(*args, *ref, "--ratio", "1:1")["ratio"], "1:1")
+        refs = self.preview(*args, *ref, "--reference-image", last, *(clip * 5),
+                            "--resolution", "1080p", "--no-generate-audio")
+        self.assertFalse(refs["generate_audio"])
+        self.assertEqual([item["role"] for item in refs["content"]],
+                         ["reference_image"] * 2 + ["reference_video"] * 5)
+        for flags in (ref * 3, clip * 6, ("--last-frame", last)):
+            self.preview(*args, *flags, reject=True)
+        for flags in (ref, clip, ("--ratio", "16:9")):
+            self.preview(*args, "--first-frame", image, *flags, reject=True)
+
 
 if __name__ == "__main__":
     unittest.main()

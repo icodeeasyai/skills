@@ -71,6 +71,7 @@ CATALOG = [
     ("minimax-h3-image", "model-minimax-h3-image", True, ('minimax-h3-image-icodeeasy',)),
     ("minimax-h3-image-highspeed", "model-minimax-h3-image-highspeed", True, ('minimax-h3-image-highspeed-icodeeasy',)),
     ("doubao-seedance-2-6", "model-doubao-seedance-2-6", True, ('seedance-2-6-icodeeasy',)),
+    ("doubao-seedance-2-6-flash", "model-doubao-seedance-2-6-flash", True, ('seedance-2-6-flash-icodeeasy',)),
     ("kling-v2-6", "model-kling-v2-6", True, ('kling-v2-6-icodeeasy',)),
     ("kling-3-0-turbo", "model-kling-3-0-turbo", True, ('kling-3-0-turbo-icodeeasy',)),
     ("kling-v3", "model-kling-v3", True, ('kling-v3-icodeeasy',)),

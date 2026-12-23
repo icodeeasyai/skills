@@ -171,6 +171,7 @@ The general [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) 
 | Tripo P2 | [tripo-p2-icodeeasy](tripo-p2-icodeeasy/SKILL.md) |
 | Kling 4.0 Flash | [kling-v4-flash-icodeeasy](kling-v4-flash-icodeeasy/SKILL.md) |
 | Seedance 2.6 | [seedance-2-6-icodeeasy](seedance-2-6-icodeeasy/SKILL.md) |
+| Seedance 2.6 Flash | [seedance-2-6-flash-icodeeasy](seedance-2-6-flash-icodeeasy/SKILL.md) |
 | Kling 2.6 | [kling-v2-6-icodeeasy](kling-v2-6-icodeeasy/SKILL.md) |
 | Kling 3.0 Turbo | [kling-3-0-turbo-icodeeasy](kling-3-0-turbo-icodeeasy/SKILL.md) |
 | Kling V3 | [kling-v3-icodeeasy](kling-v3-icodeeasy/SKILL.md) |
@@ -213,7 +214,7 @@ Install or update the model skills and their shared scripts with the command bel
   update_dir=$(mktemp -d) || exit 1
   trap 'rm -rf "$update_dir"' EXIT
   set -- icodeeasy-3d-generations icodeeasy-video-generations seedance-2-5-icodeeasy \
-         kling-v4-flash-icodeeasy seedance-2-6-icodeeasy seedance-2-5-flash-icodeeasy \
+         kling-v4-flash-icodeeasy seedance-2-6-icodeeasy seedance-2-6-flash-icodeeasy seedance-2-5-flash-icodeeasy \
          seedance-2-0-icodeeasy seedance-2-0-fast-icodeeasy seedance-2-0-mini-icodeeasy \
          seedance-1-5-pro-icodeeasy minimax-h3-icodeeasy kling-v2-6-icodeeasy \
          kling-3-0-turbo-icodeeasy kling-v3-icodeeasy kling-v3-omni-icodeeasy \

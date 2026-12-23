@@ -38,6 +38,7 @@ Run the selected script with `--help` for its exact model-specific flags, limits
 | Seedance 2.5 Flash | `python3 scripts/doubao_seedance_2_5_flash.py` |
 | Seedance 2.5 | `python3 scripts/doubao_seedance_2_5.py` |
 | Seedance 2.6 | `python3 scripts/doubao_seedance_2_6.py` |
+| Seedance 2.6 Flash | `python3 scripts/doubao_seedance_2_6_flash.py` |
 | Veo 3.1 Fast | `python3 scripts/veo3_1_fast.py` |
 | Vidu Q3 Mix | `python3 scripts/viduq3_mix.py` |
 | Vidu Q3 Pro | `python3 scripts/viduq3_pro.py` |
@@ -52,6 +53,8 @@ All model commands offer `create` and `run`:
 - `run` submits once, polls that same ID until terminal state, and supports `--output` to download the completed video.
 
 Seedance 2.5 and 2.5 Flash support repeatable `--reference-video HTTPS_URL` and `--reference-image HTTPS_URL` in reference-video mode. Use `--first-frame` and optionally `--last-frame` in frame mode, with the ratio omitted or set to `adaptive`. MiniMax H3 accepts fixed ratios with frame inputs. See the [public video API guide](https://icodeeasy.ai/docs/video-generation/) for media limits.
+
+Seedance 2.6 Flash accepts 480p, 720p (default), or 1080p and generates 4–30 seconds with audio on by default. Use up to two reference images and five reference videos (2–30 seconds each, 30 seconds combined). Frame guidance uses `adaptive` and cannot be mixed with ordinary references. The service measures input video duration for validation and billing.
 
 ## Reference media
 

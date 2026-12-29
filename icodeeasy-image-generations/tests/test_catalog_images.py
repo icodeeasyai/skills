@@ -58,6 +58,33 @@ class CatalogImages(unittest.TestCase):
                 if extra:
                     self.assertEqual(payload["background"], "transparent")
 
+    def test_nano_banana_ext_square_jpeg_and_single_reference(self):
+        model = "gemini-nano-banana-3-ext"
+        for tier in ("1k", "2k", "4k", "8k"):
+            with self.subTest(tier=tier):
+                code, result = self.invoke(model, "--resolution", tier, "--async")
+                self.assertEqual(code, 0, result)
+                self.assertTrue(result["url"].endswith("/v1/images/generations?async=1"))
+                self.assertEqual(result["payload"], {
+                    "model": model, "prompt": "A lighthouse", "n": 1,
+                    "image_size": tier.upper(), "aspect_ratio": "1:1",
+                    "response_format": "url", "output_format": "jpeg",
+                })
+        code, result = self.invoke(model, "--image-url", REF)
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result["payload"]["image_size"], "1K")
+        self.assertEqual(result["payload"]["image_urls"], [REF])
+        self.assertNotIn("image_input", result["payload"])
+        for args in (("--image-url", REF, "--image-url", REF),
+                     ("--image-url", REF, "--resolution", "2k"),
+                     ("--transparent",), ("--resolution", "3k"),
+                     ("--resolution", "2k", "--aspect-ratio", "16:9"),
+                     ("--resolution", "4k", "--aspect-ratio", "9:16"), ("--n", "2")):
+            with self.subTest(args=args):
+                code, result = self.invoke(model, *args, dry=False)
+                self.assertEqual(code, 1, result)
+                self.assertFalse(result["ok"])
+
     def test_reference_limits_and_endpoint(self):
         limits = {
             "muse-image": 9, "hy-image-v3.5-preview": 5,

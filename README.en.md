@@ -89,7 +89,8 @@ Choose a skill by model and output format, then describe the result you want.
 | Midjourney | [midjourney-icodeeasy](midjourney-icodeeasy/SKILL.md) |
 | MiniMax H3 Image | [minimax-h3-image-icodeeasy](minimax-h3-image-icodeeasy/SKILL.md) |
 | MiniMax H3 Image Highspeed | [minimax-h3-image-highspeed-icodeeasy](minimax-h3-image-highspeed-icodeeasy/SKILL.md) |
-| Gemini Nano Banana 3 | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 3 Ext | [gemini-nano-banana-3-ext-icodeeasy](gemini-nano-banana-3-ext-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 3 Original | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
@@ -107,7 +108,7 @@ The existing 2.6 text-only GIF endpoints use Ext at a standard price of ¥0.0833
 
 Use `$image26-sunburst-original-icodeeasy create a harbor watercolor` for an Original PNG or `$image26-gif-flare-original-icodeeasy create a looping GIF of a swaying lantern` for an Original GIF. All five Original models are billed by actual usage.
 
-Gemini Nano Banana 3 supports 1K, 2K, 4K and 8K output, single-image edits at 1K, and transparent PNGs at 1K or 8K. Try `$gemini-nano-banana-3-icodeeasy paint a lighthouse by the sea`.
+Both Gemini Nano Banana 3 versions support 1K, 2K, 4K and 8K text-to-image generation and single-image edits at 1K. Ext returns a square JPEG at a fixed price per resolution. Try `$gemini-nano-banana-3-ext-icodeeasy paint a lighthouse by the sea`. Original keeps its existing aspect ratio for each resolution and supports transparent PNGs at 1K and 8K.
 
 Install or update all image and GIF skills and their shared scripts. The command replaces existing files after a successful download and extraction.
 
@@ -125,7 +126,8 @@ Install or update all image and GIF skills and their shared scripts. The command
          seedream-5-0-lite-icodeeasy image25-sunburst-icodeeasy image25-sunburst-original-icodeeasy \
          image26-flare-original-icodeeasy image26-gif-flare-original-icodeeasy image26-sunburst-icodeeasy \
          image26-gif-sunburst-icodeeasy image26-sunburst-original-icodeeasy image26-gif-sunburst-original-icodeeasy \
-         gemini-nano-banana-3-icodeeasy gemini-nano-banana-2-1-icodeeasy flux-2-pro-icodeeasy \
+         gemini-nano-banana-3-ext-icodeeasy gemini-nano-banana-3-icodeeasy \
+         gemini-nano-banana-2-1-icodeeasy flux-2-pro-icodeeasy \
          midjourney-icodeeasy novelai-v5-full-icodeeasy novelai-v5-curated-icodeeasy \
          novelai-v4-5-full-icodeeasy novelai-v4-5-curated-icodeeasy seedream-5-5-icodeeasy \
          seedream-5-0-flash-icodeeasy seedream-5-0-pro-icodeeasy seedream-4-5-icodeeasy \

@@ -3,7 +3,7 @@
 [iCodeEasy 图片生成 API](https://icodeeasy.ai/docs/image-generation/?utm_source=icodeeasy_skills&utm_medium=owned) 的主地址为 `https://api.icodeeasy.ai`，备用地址为 `https://jp.icodeeasy.ai`、`https://us.icodeeasy.ai`、`https://sg.icodeeasy.ai` 和 `https://hk.icodeeasy.ai`。脚本默认使用 `https://jp.icodeeasy.cc`，可通过 `--base-url` 选择以上任一地址。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`。
 
 - `generate` → `POST /v1/images/generations`。
-- `edit` → `POST /v1/images/edits`，用于 GPT Image、Gemini 3.1 Flash Image Preview、Gemini 3 Pro Image Preview、Gemini 2.5 Flash Image 和 Nano Banana 3 的参考图编辑。
+- `edit` → `POST /v1/images/edits`，用于 GPT Image、Gemini 3.1 Flash Image Preview、Gemini 3 Pro Image Preview、Gemini 2.5 Flash Image 和 Nano Banana 3 Original 的参考图编辑。
 - `--async --wait` 提交异步任务并等待结果。仅传 `--async` 时保存 `task_id`；随后用 `poll TASK_ID --wait`，通过 `GET /v1/images/tasks/{task_id}` 查询。同步请求也会识别意外返回的异步任务。
 - `--image-file` 转成 data URL；`--image-url` 接受公网 HTTPS URL 或图片 data URL。两个参数都可重复。`--dry-run --json` 检查请求，不提交，并省略内联图片内容。
 
@@ -50,7 +50,9 @@ python3 scripts/generate_image.py generate --model gpt-image-2.5-sunburst-origin
 
 ## Gemini Nano Banana 3
 
-模型 ID 为 `gemini-nano-banana-3`。文生图用 `generate`，`--resolution` 可用 `1k`（默认，1:1）、`2k`（16:9）、`4k`（9:16）或 `8k`（1:1），脚本自动设置对应比例。默认输出 JPEG，1K 和 8K 可用 `--transparent` 生成透明 PNG。单图编辑用 `edit`，仅支持 1K。[型号与示例](../../gemini-nano-banana-3-icodeeasy/SKILL.md)
+Ext 的模型 ID 为 `gemini-nano-banana-3-ext`。用 `generate` 生成单张正方形 JPEG，`--resolution` 支持 `1k`（默认）、`2k`、`4k` 或 `8k`，按分辨率逐张计费。仅 1K 可用 `--image-file` 或 `--image-url` 传入一张参考图，脚本将它放入 `image_urls`。[Ext 示例](../../gemini-nano-banana-3-ext-icodeeasy/SKILL.md)
+
+Original 的模型 ID 保持 `gemini-nano-banana-3`。文生图用 `generate`，`--resolution` 可用 `1k`（默认，1:1）、`2k`（16:9）、`4k`（9:16）或 `8k`（1:1），脚本自动设置对应比例。默认输出 JPEG，1K 和 8K 可用 `--transparent` 生成透明 PNG。单图编辑用 `edit`，仅支持 1K。[型号与示例](../../gemini-nano-banana-3-icodeeasy/SKILL.md)
 
 ## 其他图片模型
 

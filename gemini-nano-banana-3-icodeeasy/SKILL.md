@@ -1,11 +1,11 @@
 ---
 name: gemini-nano-banana-3-icodeeasy
-description: Use to generate or edit images with Gemini Nano Banana 3 (gemini-nano-banana-3) on iCodeEasy or when invoking $gemini-nano-banana-3-icodeeasy.
+description: Use to generate or edit images with Gemini Nano Banana 3 Original (gemini-nano-banana-3) on iCodeEasy or when invoking $gemini-nano-banana-3-icodeeasy.
 ---
 
-# Gemini Nano Banana 3
+# Gemini Nano Banana 3 Original
 
-固定使用 `gemini-nano-banana-3`。文生图用 `generate`。分辨率与画幅固定对应，`1k`（默认）为 1024×1024，`2k` 为 2720×1530，`4k` 为 3060×5440，`8k` 为 8192×8192。脚本按分辨率填入画幅。默认输出 JPEG，1K 或 8K 可加 `--transparent` 输出透明 PNG。编辑用 `edit --resolution 1k` 并传入一张参考图。
+固定使用 `gemini-nano-banana-3`。文生图用 `generate`。分辨率与画幅固定对应，`1k`（默认）为 1024×1024，`2k` 为 2720×1530，`4k` 为 3060×5440，`8k` 为 8192×8192。脚本按分辨率填入画幅。普通 1K JPEG 文生图按张计费，其他请求按实际用量结算并按分辨率封顶。默认输出 JPEG，1K 或 8K 可加 `--transparent` 输出透明 PNG。编辑用 `edit --resolution 1k` 并传入一张参考图。
 
 参考图用 `--image-file ./reference.png` 或 `--image-url HTTPS_URL` 传入，使用 PNG、JPEG 或 WebP。
 

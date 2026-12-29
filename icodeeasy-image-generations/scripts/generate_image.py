@@ -46,6 +46,7 @@ FLUX_3_RATIOS = ("1:1", "9:16", "16:9", "2:3", "3:2", "4:5", "5:4")
 FLUX_3_TIERS = ("1k", "768sq", "1.5k", "2k", "4k")
 GPT_TIERS = ("1k", "2k", "4k")
 NANO_BANANA_3_MODEL = "gemini-nano-banana-3"
+NANO_BANANA_3_EXT = "gemini-nano-banana-3-ext"
 ASPECT_RATIOS = ("auto", "1:1", "3:2", "2:3", "16:9", "9:16", "4:3", "3:4", "4:5", "5:4")
 GPT_ORIGINAL_RATIOS = ASPECT_RATIOS + ("2:1", "1:2", "21:9", "9:21", "3:1", "1:3")
 NANO_3_RATIOS = {"1k": "1:1", "2k": "16:9", "4k": "9:16", "8k": "1:1"}
@@ -78,6 +79,7 @@ IMAGE_PROFILES = {
     "gemini-3.1-flash-lite-image": ImageProfile(("1k",), GEMINI_RATIOS, 0),
     "gemini-nano-banana-2.1": ImageProfile(GPT_TIERS, GEMINI_RATIOS, 8),
     NANO_BANANA_3_MODEL: ImageProfile(tuple(NANO_3_RATIOS), (), 1, edits=True),
+    NANO_BANANA_3_EXT: ImageProfile(tuple(NANO_3_RATIOS), (), 1),
     "midjourney": ImageProfile((), (), 0),
     **{model: ImageProfile(("2k", "1k", "4k"), ("auto", *GEMINI_RATIOS), 16) for model in H3_MODELS},
 }
@@ -382,7 +384,7 @@ def build_profile_payload(args: argparse.Namespace, *, require_reference: bool) 
                 inline_bytes += len(data.rstrip("=")) * 3 // 4
         if model == "muse-image" and inline_bytes > 11 * 1024 * 1024:
             raise UserError("Muse Image inline references exceed 11 MiB in total.")
-        payload["image_input"] = refs
+        payload["image_urls" if model == NANO_BANANA_3_EXT else "image_input"] = refs
     if args.quality is not None:
         if model != GROK_2 or refs or args.quality not in ("low", "medium"):
             raise UserError("--quality low or medium is available for Grok Imagine 2.0 text prompts only.")
@@ -399,9 +401,9 @@ def build_profile_payload(args: argparse.Namespace, *, require_reference: bool) 
         payload["image_size"] = image_tier(args, profile.tiers)
     elif args.resolution is not None:
         raise UserError(f"{model} uses automatic resolution.")
-    if model == NANO_BANANA_3_MODEL:
+    if model in (NANO_BANANA_3_MODEL, NANO_BANANA_3_EXT):
         tier = payload["image_size"].lower()
-        ratio = NANO_3_RATIOS[tier]
+        ratio = "1:1" if model == NANO_BANANA_3_EXT else NANO_3_RATIOS[tier]
         if args.aspect_ratio is not None and args.aspect_ratio != ratio:
             raise UserError(f"Nano Banana 3 {tier} requires --aspect-ratio {ratio}.")
         if refs and tier != "1k":
@@ -435,7 +437,7 @@ def build_payload(args: argparse.Namespace, *, require_reference: bool) -> dict[
     if args.midjourney_output and args.model != "midjourney":
         raise UserError("--midjourney-output requires Midjourney.")
     if args.transparent and args.model != NANO_BANANA_3_MODEL:
-        raise UserError("--transparent requires Nano Banana 3.")
+        raise UserError("--transparent requires Nano Banana 3 Original.")
     if args.output_format and args.model not in H3_MODELS:
         raise UserError("--output-format requires MiniMax H3 Image.")
     if args.model in IMAGE_PROFILES:
@@ -662,7 +664,7 @@ def add_submit_args(parser: argparse.ArgumentParser, *, prompt_help: str) -> Non
     )
     parser.add_argument("--size", help="exact WIDTHxHEIGHT for FLUX 2, HY Image, Qwen Image or H3 Image")
     parser.add_argument("--midjourney-output", choices=("grid", "separate"), help="Midjourney output layout")
-    parser.add_argument("--transparent", action="store_true", help="Nano Banana 3 transparent PNG at 1K or 8K")
+    parser.add_argument("--transparent", action="store_true", help="Nano Banana 3 Original transparent PNG at 1K or 8K")
     parser.add_argument("--output-format", choices=("jpeg", "png", "webp"), help="MiniMax H3 Image output format")
     parser.add_argument("--seed", type=int, help="optional seed for FLUX 2, FLUX 3 Image Klein, or HY Image")
     parser.add_argument(

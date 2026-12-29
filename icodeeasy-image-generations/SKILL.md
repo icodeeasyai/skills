@@ -15,7 +15,8 @@ description: Use when explicitly invoking $icodeeasy-image-generations, using th
 | Image 2 Original | `gpt-image-2-original` | `edit` |
 | Image 2.5 Flare / Sunburst Original | `gpt-image-2.5-flare-original` / `gpt-image-2.5-sunburst-original` | `edit` |
 | Image 2.6 Flare / Sunburst Original | `gpt-image-2.6-flare-original` / `gpt-image-2.6-sunburst-original` | `edit` |
-| Gemini Nano Banana 3 | `gemini-nano-banana-3` | `edit`，仅 1K 单图 |
+| Gemini Nano Banana 3 Ext | `gemini-nano-banana-3-ext` | `generate`，仅 1K 单图 |
+| Gemini Nano Banana 3 Original | `gemini-nano-banana-3` | `edit`，仅 1K 单图 |
 | Gemini 3.1 Flash Image Preview、3 Pro Image Preview、2.5 Flash Image | [型号与示例](references/api.md#其他图片模型) | `edit`，最多 4 张 |
 | Gemini Nano Banana 2.1、Muse、HY Image、Qwen、Grok Imagine 2.0、MiniMax H3 Image | [型号与示例](references/api.md#其他图片模型) | `generate` |
 | Midjourney、Grok Imagine 1.0 和 2.0 Fast、Gemini 3.1 Flash Lite Image | [型号与示例](references/api.md#其他图片模型) | 此入口仅文生图 |
@@ -24,7 +25,7 @@ description: Use when explicitly invoking $icodeeasy-image-generations, using th
 
 只说 Flare 或 Sunburst（也接受 `sunbrust` 的写法）时用 Image 2.6。指定 2.5 或 2.6 而未指定变体时用对应版本的 Flare。保留用户明确指定的版本、变体和输出格式。
 
-用户明确指定 Original 时选对应的独立 skill。使用本通用入口时显式传入对应的 `-original` ID。五款 Original 支持 1K、2K、4K PNG 和最多八张 PNG、JPEG 或 WebP 参考图，按实际用量结算。参数和示例见 [Original API 参考](references/api.md#gpt-image-2x-original)。
+用户明确指定 GPT Image Original 时选对应的独立 skill。使用本通用入口时显式传入对应的 `-original` ID。五款 Original 支持 1K、2K、4K PNG 和最多八张 PNG、JPEG 或 WebP 参考图，按实际用量结算。参数和示例见 [Original API 参考](references/api.md#gpt-image-2x-original)。
 
 现有 2.6 中，Flare 的 2K、4K PNG 和 Sunburst 的 1K、2K、4K PNG 使用 Ext。现有两款 2.6 的纯文生 GIF 使用 Ext，带参考图的 GIF 使用 Original。
 
@@ -49,7 +50,7 @@ Image 2 Original 静态图使用 [$image2-original-icodeeasy](../image2-original
 | FLUX 2 | [Pro](../flux-2-pro-icodeeasy/SKILL.md) · [Max](../flux-2-max-icodeeasy/SKILL.md) · [Flex](../flux-2-flex-icodeeasy/SKILL.md) |
 | FLUX 3 | [Image](../flux-3-image-icodeeasy/SKILL.md) · [Image Klein](../flux-3-image-klein-icodeeasy/SKILL.md) |
 
-Gemini Nano Banana 3 的独立入口为 [$gemini-nano-banana-3-icodeeasy](../gemini-nano-banana-3-icodeeasy/SKILL.md)。默认生成 1K JPEG，[可选分辨率、编辑和透明 PNG](references/api.md#gemini-nano-banana-3)。
+Gemini Nano Banana 3 Ext 使用 [$gemini-nano-banana-3-ext-icodeeasy](../gemini-nano-banana-3-ext-icodeeasy/SKILL.md)，生成 1K 到 8K 正方形 JPEG。原有 Gemini Nano Banana 3 和明确指定的 Original 使用 [$gemini-nano-banana-3-icodeeasy](../gemini-nano-banana-3-icodeeasy/SKILL.md)。默认生成 1K JPEG，[可选分辨率、编辑和透明 PNG](references/api.md#gemini-nano-banana-3)。
 
 支持参考图的模型可用 `--image-file` 或 `--image-url` 添加参考图，可重复。尺寸、比例、参考图上限按[对应模型的 API 参考](references/api.md)选择。
 

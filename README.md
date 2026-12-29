@@ -89,7 +89,8 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 | Midjourney | [midjourney-icodeeasy](midjourney-icodeeasy/SKILL.md) |
 | MiniMax H3 Image | [minimax-h3-image-icodeeasy](minimax-h3-image-icodeeasy/SKILL.md) |
 | MiniMax H3 Image Highspeed | [minimax-h3-image-highspeed-icodeeasy](minimax-h3-image-highspeed-icodeeasy/SKILL.md) |
-| Gemini Nano Banana 3 | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 3 Ext | [gemini-nano-banana-3-ext-icodeeasy](gemini-nano-banana-3-ext-icodeeasy/SKILL.md) |
+| Gemini Nano Banana 3 Original | [gemini-nano-banana-3-icodeeasy](gemini-nano-banana-3-icodeeasy/SKILL.md) |
 | Seedream 5 | [5.5](seedream-5-5-icodeeasy/SKILL.md) · [5 Flash](seedream-5-0-flash-icodeeasy/SKILL.md) · [5 Pro](seedream-5-0-pro-icodeeasy/SKILL.md) · [5.0 Lite](seedream-5-0-lite-icodeeasy/SKILL.md) |
 | Seedream 4 | [4.5](seedream-4-5-icodeeasy/SKILL.md) · [4.0](seedream-4-0-icodeeasy/SKILL.md) |
 | FLUX 2 | [Pro](flux-2-pro-icodeeasy/SKILL.md) · [Max](flux-2-max-icodeeasy/SKILL.md) · [Flex](flux-2-flex-icodeeasy/SKILL.md) |
@@ -107,7 +108,7 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 
 用 `$image26-sunburst-original-icodeeasy 画一张港湾水彩` 生成 Original PNG，或用 `$image26-gif-flare-original-icodeeasy 生成一盏轻轻摇晃的灯笼 GIF` 生成 Original GIF。五款 Original 均按实际用量结算。
 
-Gemini Nano Banana 3 支持 1K、2K、4K、8K 文生图，1K 单图编辑，以及 1K 和 8K 透明 PNG。试试 `$gemini-nano-banana-3-icodeeasy 画一张海边灯塔`。
+Gemini Nano Banana 3 的两个版本都支持 1K、2K、4K、8K 文生图和 1K 单图编辑。Ext 按分辨率逐张计费，生成正方形 JPEG。试试 `$gemini-nano-banana-3-ext-icodeeasy 画一张海边灯塔`。Original 保留原有分辨率对应的画幅，并支持 1K 和 8K 透明 PNG。
 
 以下命令会安装或更新所有图片与 GIF skill 及其共用脚本。下载和解包成功后才覆盖已有文件。
 
@@ -125,7 +126,8 @@ Gemini Nano Banana 3 支持 1K、2K、4K、8K 文生图，1K 单图编辑，以�
          seedream-5-0-lite-icodeeasy image25-sunburst-icodeeasy image25-sunburst-original-icodeeasy \
          image26-flare-original-icodeeasy image26-gif-flare-original-icodeeasy image26-sunburst-icodeeasy \
          image26-gif-sunburst-icodeeasy image26-sunburst-original-icodeeasy image26-gif-sunburst-original-icodeeasy \
-         gemini-nano-banana-3-icodeeasy gemini-nano-banana-2-1-icodeeasy flux-2-pro-icodeeasy \
+         gemini-nano-banana-3-ext-icodeeasy gemini-nano-banana-3-icodeeasy \
+         gemini-nano-banana-2-1-icodeeasy flux-2-pro-icodeeasy \
          midjourney-icodeeasy novelai-v5-full-icodeeasy novelai-v5-curated-icodeeasy \
          novelai-v4-5-full-icodeeasy novelai-v4-5-curated-icodeeasy seedream-5-5-icodeeasy \
          seedream-5-0-flash-icodeeasy seedream-5-0-pro-icodeeasy seedream-4-5-icodeeasy \

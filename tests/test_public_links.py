@@ -25,6 +25,7 @@ CATALOG = [
     ("gpt-image-2-6-flare-original", "model-gpt-image-2-6-flare-original", True, ('image26-flare-original-icodeeasy', 'image26-gif-flare-original-icodeeasy')),
     ("gpt-image-2-6-sunburst", "model-gpt-image-2-6-sunburst", True, ('image26-sunburst-icodeeasy', 'image26-gif-sunburst-icodeeasy')),
     ("gpt-image-2-6-sunburst-original", "model-gpt-image-2-6-sunburst-original", True, ('image26-sunburst-original-icodeeasy', 'image26-gif-sunburst-original-icodeeasy')),
+    ("gemini-nano-banana-3-ext", "model-gemini-nano-banana-3-ext", True, ('gemini-nano-banana-3-ext-icodeeasy',)),
     ("gemini-nano-banana-3", "model-gemini-nano-banana-3", True, ('gemini-nano-banana-3-icodeeasy',)),
     ("flux-2-pro", "model-flux-2-pro", True, ('flux-2-pro-icodeeasy',)),
     ("nai-diffusion-5-full", "model-nai-diffusion-5-full", True, ('novelai-v5-full-icodeeasy',)),

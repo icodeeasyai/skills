@@ -22,6 +22,10 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
   --request ./out/models/cup.json --image-file ./cup.png --dry-run --output ./out/models/cup.glb
 ```
 
-实际生成前先用 `models` 核对可用模式，再用 `quote --request ./out/models/cup.json --image-file ./cup.png` 查询同一组参数的报价。用户授权付费生成后，将 `--dry-run` 替换为 `--confirm-paid --idempotency-key "$task_key"`，按共享指南为新任务生成唯一键。保留请求、原图、幂等键和任务 ID，超时后继续查询同一任务。
+实际生成前先用 `models` 核对可用模式，再用 `quote --request ./out/models/cup.json --image-file ./cup.png` 查询同一组参数的报价。保留原图。
+
+用户授权后，按共享指南生成并保存新任务的唯一 `task_key`，将 `max_price_rmb` 设为获批的正数报价上限。用 `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"` 替换 `--dry-run`。遇到 HTTP `409 price_changed`，重新报价并取得授权。
+
+提交结果不确定且未收到 ID 时，用 `lookup --idempotency-key "$task_key"` 只读查询，勿重发。已有 ID 时用 `poll TASK_ID --wait` 查询，确认 `completed` 后可用 `download TASK_ID --output PATH` 恢复下载。交付实际型号和本地文件绝对路径。
 
 [查看价格](https://icodeeasy.ai/models/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned)

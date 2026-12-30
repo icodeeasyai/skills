@@ -39,6 +39,10 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py quote
   --request ./out/models/tripo-h3-5.json
 ```
 
-`--dry-run` 离线检查输入形状和提交内容。实际生成使用同一请求，按共享说明加入 `--confirm-paid` 和持久保存的幂等键。有任务 ID 时用 `poll` 或 `download` 恢复。交付实际模型 ID 和本地 GLB 的绝对路径。
+`--dry-run` 离线检查输入形状和提交内容。
+
+用户授权后，按共享指南生成并保存新任务的唯一 `task_key`，将 `max_price_rmb` 设为获批的正数报价上限。用 `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"` 替换 `--dry-run`。遇到 HTTP `409 price_changed`，重新报价并取得授权。
+
+提交结果不确定且未收到 ID 时，用 `lookup --idempotency-key "$task_key"` 只读查询，勿重发。已有 ID 时用 `poll TASK_ID --wait` 查询，确认 `completed` 后可用 `download TASK_ID --output PATH` 恢复下载。交付实际型号和本地文件绝对路径。
 
 [查看价格](https://icodeeasy.ai/models/tripo-h3-5/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/tripo-h3-5/?utm_source=icodeeasy_skills&utm_medium=owned)

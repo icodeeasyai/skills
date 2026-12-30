@@ -28,8 +28,10 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
   --request ./out/models/tripo-h3-1.json --dry-run --output ./out/models/tripo-h3-1.glb
 ```
 
-本地 PNG/JPEG 用 `--image-file ./reference.png`，同时从 JSON 中删除其他输入字段，在报价和生成时使用同一图片。实际生成获得付费授权后，用 `--confirm-paid` 替换 `--dry-run`，并保留请求、任务 ID 和幂等键。
+本地 PNG/JPEG 用 `--image-file ./reference.png`，同时从 JSON 中删除其他输入字段，在报价、预检和生成时使用同一图片。
 
-中断后用共享脚本的 `poll TASK_ID --wait` 或 `download TASK_ID --output PATH` 恢复原任务。交付实际型号与本地文件绝对路径。
+用户授权后，按共享指南生成并保存新任务的唯一 `task_key`，将 `max_price_rmb` 设为获批的正数报价上限。用 `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"` 替换 `--dry-run`。遇到 HTTP `409 price_changed`，重新报价并取得授权。
+
+提交结果不确定且未收到 ID 时，用 `lookup --idempotency-key "$task_key"` 只读查询，勿重发。已有 ID 时用 `poll TASK_ID --wait` 查询，确认 `completed` 后可用 `download TASK_ID --output PATH` 恢复下载。交付实际型号和本地文件绝对路径。
 
 [查看价格](https://icodeeasy.ai/models/tripo-h3-1/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/tripo-h3-1/?utm_source=icodeeasy_skills&utm_medium=owned)

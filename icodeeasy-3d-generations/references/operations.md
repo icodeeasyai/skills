@@ -21,16 +21,26 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
   --request ./out/models/operation.json --dry-run
 ```
 
-先离线检查。预检不能判断远端文件内容、任务归属或可用性。付费操作获得授权后，用 `--confirm-paid --idempotency-key "$task_key"` 替换 `--dry-run`，幂等键与恢复步骤见[共享指南](../SKILL.md)。免费绑骨检查只使用 `--confirm-check` 和幂等键。任务完成后读取 `asset_url` 或用 `download TASK_ID --output PATH` 保存主结果，按 `asset_format` 选择扩展名。若有多个文件，逐项检查 `assets` 的 `format` 与 `url`，下载签名链接时不要携带 API Key。
+先离线检查。预检不能判断远端文件内容、任务归属或可用性。按[共享指南](../SKILL.md)为每个新任务生成并保存唯一的 `task_key`。付费操作将 `max_price_rmb` 设为已获授权的正数报价上限，用 `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"` 替换 `--dry-run`。遇到 HTTP `409 price_changed`，重新用 `operations` 或 `rigging` 查价并取得授权。
+
+提交结果不确定且没有任务 ID 时，先用 `lookup --idempotency-key "$task_key"` 查询原键，勿重发。已有 ID 时用 `poll TASK_ID --wait` 查询。若显示 `failed` 或 `submission_unknown`，保留原键和任务 ID，按共享指南处理。
+
+## 保存处理结果
+
+可能返回多个文件时，运行 `run` 先省略 `--output`。状态为 `completed` 且有 `asset_url` 时，用 `download TASK_ID --output PATH` 保存主文件，扩展名与实际 `asset_format` 一致。逐项核对 `assets` 中的 `format` 与 `url`，另存所需的其他文件。访问签名链接时不要携带 API Key。
+
+- 请求 OBJ 时也可能收到含 OBJ 的 ZIP，按 `.zip` 保存后解压。不要直接将压缩包改名为 `.obj`。
+- 请求 GLTF 时也可能收到 GLB，按 `.glb` 保存。若返回 `.gltf` 和独立的 `.bin`，将配套文件按 GLTF 引用的名称放在一起。
+- 3MF 和 USDZ 本身使用 ZIP 容器，仍分别保存为 `.3mf`、`.usdz`。
 
 ## Tripo 绑骨和动画
 
-脚本将以下两种 `operation` 转到专用接口，发送前自动去掉这个选择字段。
+脚本将以下两种 `operation` 转到专用接口，发送前自动去掉这个选择字段。两者各用独立的幂等键。
 
-1. `{"operation":"tripo-3d-rigging-check","source_task_id":"3d_model"}` 免费检查 GLB，返回 `riggable` 和可选的建议 `rig_type`。检查没有输出文件，省略 `--output`。
-2. 确认 `riggable: true` 后，用原始 GLB 来源提交 `{"operation":"tripo-3d-rigging","source_task_id":"3d_model","rig_type":"biped","spec":"unity","out_format":"glb"}`。三个配置字段在顶层。`rig_type` 可选 `biped`、`quadruped`、`hexapod`、`octopod`、`avian`、`serpentine`、`aquatic`、`others`。`spec` 可选 `tripo`、`mixamo`、`actorcore`、`unity`、`unreal`、`vrm`。`out_format` 选 `glb` 或 `fbx`。
+- **付费绑骨**  在 `rig_available: true` 且获得授权后，可直接用原始 GLB 来源提交 `{"operation":"tripo-3d-rigging","source_task_id":"3d_model","rig_type":"biped","spec":"unity","out_format":"glb"}`。三个配置字段在顶层。`rig_type` 可选 `biped`、`quadruped`、`hexapod`、`octopod`、`avian`、`serpentine`、`aquatic`、`others`。`spec` 可选 `tripo`、`mixamo`、`actorcore`、`unity`、`unreal`、`vrm`。`out_format` 选 `glb` 或 `fbx`。
+- **免费检查（可选）**  在 `check_available: true` 时，可先用 `{"operation":"tripo-3d-rigging-check","source_task_id":"3d_model"}` 查询兼容性。使用 `--confirm-check --idempotency-key "$task_key"`，省略限价和 `--output`。检查只返回 `riggable` 和可选的建议 `rig_type`。若为 `false`，先修改或更换模型。检查任务没有 GLB，不能将检查任务 ID 用作绑骨来源。
 
-需要动画时，改用已完成的 Tripo 绑骨任务 ID，例如 `{"operation":"tripo-3d-animation","source_task_id":"3d_rigged","options":{"animation":"preset:walk","out_format":"glb"}}`。一次选一个预设，例如 `preset:idle`、`preset:walk`、`preset:run` 或 `preset:jump`。输出支持 GLB 或 FBX。
+需要动画时，改用已完成的 Tripo 绑骨任务 ID，例如 `{"operation":"tripo-3d-animation","source_task_id":"3d_rigged","options":{"animation":"preset:walk","out_format":"glb"}}`。一次选一个预设，例如 `preset:idle`、`preset:walk`、`preset:run` 或 `preset:jump`。输出支持 GLB 或 FBX。若返回 HTTP `409 animation_source_unavailable`，先核对原绑骨任务或联系支持，避免重复付费绑骨。
 
 ## 其他操作
 

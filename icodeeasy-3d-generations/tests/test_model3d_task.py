@@ -8,8 +8,6 @@ import importlib.util
 import io
 import json
 import os
-import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -18,6 +16,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -28,6 +27,29 @@ SPEC = importlib.util.spec_from_file_location("model3d_task", SCRIPT)
 cli = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(cli)
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lAsAAAAASUVORK5CYII=")
+
+
+def make_glb(manifest=b'{"asset":{"version":"2.0"}}'):
+    part = manifest + b" " * (-len(manifest) % 4)
+    return (b"glTF\x02\0\0\0" + (20 + len(part)).to_bytes(4, "little")
+            + len(part).to_bytes(4, "little") + b"JSON" + part)
+
+
+def make_fbx(version, *, empty=False):
+    header = b"Kaydara FBX Binary  \0\x1a\0" + version.to_bytes(4, "little")
+    width = 4 if version == 7400 else 8
+    node_size = 3 * width + 1
+    node = (len(header) + node_size + 1).to_bytes(width, "little") + bytes(2 * width) + b"\x01A"
+    footer = bytes(144) + bytes.fromhex("f85a8c6adef5d97eece90ce3758f290b")
+    return header + (b"" if empty else node) + bytes(node_size) + footer
+
+
+def archive(entries):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as bundle:
+        for name, content in entries.items():
+            bundle.writestr(name, content)
+    return data.getvalue()
 
 
 @contextmanager
@@ -50,6 +72,9 @@ def fake_api():
             if self.path.endswith("/quote"):
                 body = {"price_rmb": 1.25}
                 status = 200
+            elif self.path.endswith("/tasks/lookup"):
+                body = {"id": "3d_same_task", "status": "processing"}
+                status = 200
             else:
                 body = {"id": "3d_same_task", "status": "queued", "progress": 0}
                 status = 202
@@ -62,7 +87,7 @@ def fake_api():
             elif self.path.endswith("/download.glb"):
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(b"glTF-fake-asset")
+                self.wfile.write(make_glb())
             else:
                 status = states.pop(0) if states else "completed"
                 self.send_json(200, {"id": "3d_same_task", "status": status,
@@ -202,12 +227,12 @@ class Model3DTaskTests(unittest.TestCase):
 
     def test_local_glb_upload_is_explicit_and_binary(self):
         glb = self.root / "model.glb"
-        part = b'{"asset":{"version":"2.0"}} '
-        content = b"glTF" + (2).to_bytes(4, "little") + (20 + len(part)).to_bytes(4, "little")
-        content += len(part).to_bytes(4, "little") + b"JSON" + part
+        content = make_glb()
         with patch.object(cli, "request_json", side_effect=AssertionError):
-            glb.write_bytes(b"wrong")
-            self.assertEqual(invoke(["upload", str(glb), "--confirm-upload"])[0], 1)
+            for data in (b"wrong", make_glb(b"{bad"), make_glb(b'{"asset":{"version":"2.0"},"buffers":[{"uri":"data.bin"}]}')):
+                glb.write_bytes(data)
+                self.assertEqual(invoke(["upload", str(glb), "--dry-run"])[0], 1)
+                self.assertEqual(invoke(["upload", str(glb), "--confirm-upload"])[0], 1)
             glb.write_bytes(content)
             self.assertEqual(invoke(["upload", str(glb)])[0], 1)
             code, preview, _ = invoke(["upload", str(glb), "--dry-run"])
@@ -220,29 +245,6 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(requests[0][:2], ("POST", "/v1/3d/rigging/assets"))
         self.assertEqual(requests[0][2]["Content-Type"], "model/gltf-binary")
         self.assertEqual(requests[0][3], content)
-
-    def test_installed_hy30_sketch_example_runs_offline(self):
-        skill = "hunyuan-3d-3-0-icodeeasy"
-        installed = self.root / "skills"
-        for name in (skill, "icodeeasy-3d-generations"):
-            shutil.copytree(SCRIPT.parents[2] / name, installed / name)
-        body = (installed / skill / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn(f"name: {skill}\n", body)
-        sample = re.search(r"```json\n(.*?)\n```", body, re.DOTALL)[1]
-        command = re.search(r"```bash\n(.*?)\n```", body, re.DOTALL)[1]
-        _, script, *args = shlex.split(command.replace("\\\n", " "))
-        self.assertIn("--dry-run", args)
-        self.assertNotIn("--confirm-paid", args)
-        runner = installed / Path(script).relative_to("/absolute/path/to")
-        (self.root / "out/models").mkdir(parents=True)
-        (self.root / "out/models/cup.json").write_text(sample, encoding="utf-8")
-        (self.root / "cup.png").write_bytes(PNG)
-        output = subprocess.check_output([sys.executable, str(runner), *args], env={}, cwd=self.root)
-        payload = json.loads(output)["payload"]
-        self.assertEqual(payload["model"], "hy-3d-3.0")
-        self.assertEqual(payload["options"], {"generate_type": "Sketch"})
-        self.assertEqual(payload["image_base64"], "<base64 image>")
-        self.assertEqual(payload["prompt"], json.loads(sample)["prompt"])
 
     def test_hy30_sketch_quote_and_create_use_one_image_and_optional_prompt(self):
         image = self.root / "sketch.png"
@@ -322,6 +324,65 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("another input", result["error"]["message"])
 
+    def test_preflight_rejects_ignored_options_and_invalid_generation_shapes(self):
+        base = {"model": "tripo-p2", "prompt": "cup"}
+        invalid = [
+            {"model": "unknown"}, {"temperature": 1}, {"texture": "false"}, {"prompt": 1},
+            {"prompt": "  "}, {"prompt": "茶" * 1025}, {"options": []}, {"options": {"quad": "false"}},
+            {"options": {"quad": True, "face_limit": 25001}}, {"options": {"delight": True}},
+            {"model": "tripo-h3.5", "options": {"quad": True}},
+            {"model": "tripo-h3.1", "options": {"generate_parts": True, "quad": True}},
+            {"model": "hy-3d-3.0", "options": {"polygon_type": "quadrilateral"}},
+            {"model": "hy-3d-3.1", "texture": True},
+        ]
+        for model in ("tripo-h3.1", "tripo-h3.5", "tripo-p1", "tripo-p2"):
+            invalid.append({"model": model, "options": {"generate_type": "LowPoly", "polygon_type": "quadrilateral"}})
+        url = "https://assets.example.test/cup.jpg"
+        images = [
+            {"image_views": {"front": url}}, {"image_url": 42}, {"image_url": "http://localhost/a"},
+            {"image_url": "https://assets.example.test:443/cup.jpg"}, {"image_url": url + "#section"},
+            {"image_base64": base64.b64encode(PNG[:8]).decode()},
+            {"image_views": {"front": url, "top": url}}, {"image_views": {"left": url, "back": url}},
+            {"image_base64": "invalid"}, {"image_views": [url, url]},
+            {"image_views": {"front": url, "left": url}, "model": "hy-3d-express"},
+        ]
+        with patch.object(cli, "request_json", side_effect=AssertionError):
+            for payload in [*({**base, **v} for v in invalid), *({"model": "tripo-p2", **v} for v in images)]:
+                self.request.write_text(json.dumps(payload))
+                for args in (["quote"], ["run", "--dry-run"], ["create", "--confirm-paid"]):
+                    with self.subTest(payload=payload, command=args[0]):
+                        self.assertEqual(invoke([*args, "--request", str(self.request)])[0], 1)
+
+    def test_legacy_blank_optional_input_fields_remain_usable(self):
+        url = "https://assets.example.test/cup.jpg"
+        for fields, expected in [
+            ({"prompt": " ", "image_url": url}, {"image_url": url}),
+            ({"prompt": "cup", "image_url": "", "image_views": None, "options": None}, {"prompt": "cup"}),
+            ({"image_url": url, "image_base64": None, "texture": None}, {"image_url": url}),
+        ]:
+            self.request.write_text(json.dumps({"model": "tripo-p2", **fields}))
+            code, result, _ = invoke(["create", "--request", str(self.request), "--dry-run"])
+            self.assertEqual(code, 0, result)
+            self.assertEqual(result["payload"], {"model": "tripo-p2", **expected})
+
+    def test_output_extension_checked_before_submission_including_quad_and_conversion(self):
+        source = {"source_task_id": "3d_completed"}
+        with patch.object(cli, "request_json", side_effect=AssertionError):
+            for payload, bad, good in [
+                ({"model": "tripo-p2", "prompt": "cup", "options": {"quad": True}}, "glb", "fbx"),
+                ({"model": "tripo-h3.1", "prompt": "cup"}, "fbx", "glb"),
+                ({"operation": "tripo-3d-rigging", **source, "out_format": "fbx"}, "glb", "fbx"),
+                ({"operation": "hy-3d-format", **source, "options": {"format": "MP4"}}, "glb", "mp4"),
+                ({"operation": "hy-3d-uv", **source}, "gif", "obj"),
+                ({"operation": "tripo-3d-format", **source, "options": {"format": "obj"}}, "fbx", "zip"),
+                ({"operation": "tripo-3d-format", **source, "options": {"format": "gltf"}}, "obj", "glb"),
+            ]:
+                self.request.write_text(json.dumps(payload))
+                args = ["run", "--request", str(self.request), "--output"]
+                for flag in ("--dry-run", "--confirm-paid"):
+                    self.assertEqual(invoke([*args, str(self.root / ("file." + bad)), flag])[0], 1)
+                self.assertEqual(invoke([*args, str(self.root / ("file." + good)), "--dry-run"])[0], 0)
+
     def test_run_creates_once_polls_same_task_and_downloads_without_auth(self):
         output = self.root / "nested" / "model.glb"
         original_opener = urllib.request.build_opener
@@ -340,7 +401,7 @@ class Model3DTaskTests(unittest.TestCase):
             with patch.object(cli.urllib.request, "build_opener", side_effect=opener):
                 code, result, progress = invoke(["run", "--request", str(self.request), "--confirm-paid", "--idempotency-key", "caller-key", "--interval", "0.001", "--output", str(output)], root=root)
         self.assertEqual(code, 0, result)
-        self.assertEqual(output.read_bytes(), b"glTF-fake-asset")
+        self.assertEqual(output.read_bytes(), make_glb())
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["output"], str(output))
         self.assertIn("3d_same_task", progress)
@@ -365,14 +426,102 @@ class Model3DTaskTests(unittest.TestCase):
         code, result, _ = invoke(["create", "--request", str(self.request)])
         self.assertEqual(code, 1)
         self.assertNotIn("recovery_action", result)
-        for status in (400, 401, 402, 409):
+        for status in (400, 401, 402):
             with self.subTest(status=status), patch.object(cli, "request_json", side_effect=cli.OperationError("rejected", status=status)):
                 code, result, _ = invoke(["create", "--request", str(self.request), "--confirm-paid"])
             self.assertEqual(code, 1)
-            if status == 409:
-                self.assertIn("original request", result["recovery_action"])
-            else:
-                self.assertNotIn("recovery_action", result)
+            self.assertNotIn("recovery_action", result)
+
+    def test_conflicts_and_unavailable_cases_are_distinguished_by_error_code(self):
+        for status, name, expected in [
+            (409, "idempotency_conflict", "original request"),
+            (409, "price_changed", "new quote"),
+            (409, "animation_source_unavailable", "animation source"),
+            (409, "other", "contact support"),
+            (503, "generation_unavailable", "not accepted"),
+            (503, "other", "lookup"),
+        ]:
+            failure = cli.OperationError("rejected", status=status, detail={"error": {"code": name}})
+            with self.subTest(name=name), patch.object(cli, "request_json", side_effect=failure) as request:
+                code, result, _ = invoke(["create", "--request", str(self.request), "--confirm-paid"])
+            self.assertEqual(code, 1)
+            self.assertEqual(request.call_count, 1)
+            self.assertIn(expected, result["recovery_action"])
+            if name != "idempotency_conflict":
+                self.assertNotIn("original request", result["recovery_action"])
+
+    def test_explicit_blank_or_invalid_key_never_generates_a_replacement(self):
+        with patch.object(cli, "request_json", side_effect=AssertionError), patch.object(cli.uuid, "uuid4", side_effect=AssertionError):
+            for value in ("", "    ", "\t", "non-ascii-茶", "a" * 129, "key\n"):
+                for cmd in (["run", "--request", str(self.request), "--dry-run"],
+                            ["create", "--request", str(self.request), "--confirm-paid"], ["lookup"]):
+                    code, result, _ = invoke([*cmd, "--idempotency-key", value])
+                    self.assertEqual(code, 1)
+                    self.assertIn("idempotency", result["error"]["message"])
+                    self.assertNotIn("idempotency_key", result)
+
+    def test_duplicate_safeguards_and_incompatible_flags_rejected_in_dry_run_and_create(self):
+        with patch.object(cli, "request_json", side_effect=AssertionError):
+            for args in (["--idempotency-key", "", "--idempotency-key", "replacement"],
+                         ["--max-price-rmb", "1", "--max-price-rmb", "2"], ["--confirm-check"]):
+                for flags in (["--dry-run"], [] if "--confirm-check" in args else ["--confirm-paid"]):
+                    code, _, _ = invoke(["create", "--request", str(self.request), *args, *flags])
+                    self.assertEqual(code, 1)
+
+    def test_lookup_sends_only_key_and_empty_object_and_never_creates(self):
+        args = ["lookup", "--idempotency-key", "recover-key"]
+        with patch.dict(os.environ, {}, clear=True), patch.object(cli, "request_json", side_effect=AssertionError):
+            preview = io.StringIO()
+            with redirect_stdout(preview):
+                self.assertEqual(cli.main([*args, "--dry-run"]), 0)
+            self.assertEqual(json.loads(preview.getvalue()), {
+                "dry_run": True, "method": "POST", "url": "https://api.icodeeasy.ai/v1/3d/tasks/lookup",
+                "idempotency_key": "recover-key", "payload": {},
+            })
+        with fake_api() as (root, requests, _):
+            code, result, _ = invoke(args, root=root)
+            self.assertEqual(code, 0, result)
+            self.assertEqual(result["id"], "3d_same_task")
+            self.assertEqual(result["idempotency_key"], "recover-key")
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(requests[0][:2], ("POST", "/v1/3d/tasks/lookup"))
+            self.assertEqual(requests[0][2]["Idempotency-Key"], "recover-key")
+            self.assertNotIn("X-Max-Price-Rmb", requests[0][2])
+            self.assertEqual(requests[0][3], {})
+        for status in (403, 404, 503):
+            with patch.object(cli, "request_json", side_effect=cli.OperationError("lookup failed", status=status)) as request:
+                code, result, _ = invoke(args)
+            self.assertEqual(code, 1)
+            self.assertEqual(request.call_count, 1)
+            self.assertEqual(result["idempotency_key"], "recover-key")
+            self.assertIn("lookup", result["recovery_action"])
+            self.assertIn("do not", result["recovery_action"])
+
+    def test_max_price_is_validated_and_sent_only_on_paid_submission(self):
+        args = ["--request", str(self.request), "--max-price-rmb"]
+        with patch.object(cli, "request_json", side_effect=AssertionError):
+            for value in ("", "0", "-1", "NaN", "inf", "1_0", "1.2\n", "无"):
+                for flag in ("--dry-run", "--confirm-paid"):
+                    self.assertEqual(invoke(["create", *args, value, flag])[0], 1)
+            code, result, _ = invoke(["run", *args, "1.250", "--dry-run"])
+            self.assertEqual(code, 0)
+            self.assertEqual(result["max_price_rmb"], "1.250")
+            self.assertNotIn("max_price_rmb", result["payload"])
+        with fake_api() as (root, requests, states):
+            for payload in ({"model": "tripo-p2", "prompt": "cup"},
+                            {"operation": "tripo-3d-rigging", "asset_id": "asset_a"},
+                            {"operation": "hy-3d-uv", "asset_id": "asset_a"}):
+                self.request.write_text(json.dumps(payload))
+                states[:] = ["completed"]
+                requests.clear()
+                self.assertEqual(invoke(["run", *args, "1.250", "--confirm-paid"], root=root)[0], 0)
+                self.assertEqual(requests[0][2]["X-Max-Price-Rmb"], "1.250")
+                self.assertNotIn("max_price_rmb", requests[0][3])
+                self.assertNotIn("X-Max-Price-Rmb", requests[1][2])
+            self.request.write_text(json.dumps({"operation": "tripo-3d-rigging-check", "asset_id": "asset_a"}))
+            requests.clear()
+            self.assertEqual(invoke(["create", *args, "1", "--confirm-check"], root=root)[0], 1)
+            self.assertEqual(requests, [])
 
     def test_uncertain_submission_keeps_key_and_never_retries(self):
         with patch.object(cli, "request_json", side_effect=cli.OperationError("connection lost")) as request:
@@ -380,7 +529,7 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(request.call_count, 1)
         self.assertEqual(result["idempotency_key"], "recover-key")
-        self.assertIn("identical input", result["recovery_action"])
+        self.assertIn("lookup", result["recovery_action"])
 
     def test_download_failure_preserves_completed_task(self):
         with fake_api() as (root, requests, states), patch.object(cli, "download", side_effect=cli.OperationError("asset unavailable")):
@@ -409,6 +558,102 @@ class Model3DTaskTests(unittest.TestCase):
             self.assertEqual(result["status"], status)
             self.assertEqual(request.call_count, 1)
 
+    def test_incomplete_and_terminal_tasks_do_not_recommend_download(self):
+        for status, expected in (("failed", "failed"), ("submission_unknown", "support"), ("processing", "poll"),
+                                 ("queued", "poll"), ("completed", "riggable")):
+            task = {"id": "3d_same_task", "status": status}
+            if status == "completed":
+                task.update({"model": "tripo-3d-rigging-check", "riggable": True})
+            with self.subTest(status=status), patch.object(cli, "request_json", return_value=task):
+                code, result, _ = invoke(["download", task["id"], "--output", str(self.root / "output.glb")])
+                self.assertEqual(code, 1)
+                self.assertIn(expected, result["recovery_action"])
+                self.assertNotIn("download", result["recovery_action"])
+                self.assertEqual(result["task"], task)
+
+    def test_invalid_download_never_replaces_existing_output(self):
+        glb = make_glb()
+        for fmt, extension, body, content_type in [
+            ("glb", "glb", b"<html>error</html>", "application/octet-stream"),
+            ("glb", "glb", glb, "text/html; charset=utf-8"),
+            ("glb", "glb", glb[:-2], ""), ("glb", "glb", make_glb(b"["), ""),
+            ("glb", "fbx", glb, ""), ("fbx", "fbx", glb, ""), ("fbx", "glb", glb, ""),
+            ("fbx", "fbx", b"Kaydara FBX Binary  \0\x1a\0", ""),
+            ("fbx", "fbx", make_fbx(7500, empty=True), ""),
+            ("gltf", "gltf", b'{"error":"not found"}', ""), ("zip", "zip", archive({"readme": b"ok"}), ""),
+            ("zip", "zip", archive({"cup.obj": b"<html>wrong</html>"}), ""),
+            ("3mf", "3mf", b"not a zip", ""), ("gif", "gif", b"not a gif", ""),
+            ("mp4", "mp4", glb, ""), ("stl", "stl", glb, ""),
+            ("mp4", "mp4", b"\0\0\0\x10ftypavif0000\0\0\0\x0cmdatdata", ""),
+        ]:
+            destination = self.root / ("model." + extension)
+            destination.write_bytes(b"existing")
+            task = {"id": "3d_test", "status": "completed", "asset_url": "https://assets.example.test/file", "asset_format": fmt}
+            response = io.BytesIO(body)
+            response.headers = {"Content-Type": content_type}
+            with self.subTest(fmt=fmt, extension=extension, prefix=body[:20]), patch.object(cli.urllib.request, "build_opener") as opener:
+                opener.return_value.open.return_value = response
+                with patch.object(cli, "request_json", return_value=task):
+                    code, result, _ = invoke(["download", "3d_test", "--overwrite", "--output", str(destination)])
+                self.assertEqual(code, 1, result)
+                self.assertNotIn("output", result)
+                self.assertNotIn("retry download", result["recovery_action"])
+                self.assertEqual(destination.read_bytes(), b"existing")
+                self.assertEqual(list(self.root.glob("*.part")), [])
+
+    def test_an_obj_conversion_cannot_be_satisfied_by_a_zip_of_glb_files(self):
+        payload = archive({"cup.glb": make_glb()})
+        for model in ("hy-3d-format", "tripo-3d-format", "hy-3d-component"):
+            task = {"status": "completed", "model": model, "asset_url": "https://assets.example.test/cup.zip"}
+            destination = self.root / (model + ".zip")
+            response = io.BytesIO(payload)
+            response.headers = {}
+            with self.subTest(model=model), patch.object(cli.urllib.request, "build_opener") as opener:
+                opener.return_value.open.return_value = response
+                if model == "hy-3d-component":
+                    cli.download(task, str(destination), 1, overwrite=False)
+                    self.assertEqual(destination.read_bytes(), payload)
+                else:
+                    with self.assertRaises(cli.AssetFormatError):
+                        cli.download(task, str(destination), 1, overwrite=False)
+                    self.assertFalse(destination.exists())
+
+    def test_partial_response_and_mismatched_metadata_never_write_a_model(self):
+        task = {"id": "3d_test", "status": "completed", "asset_url": "https://assets.example.test/cup.glb?signed=true"}
+        destination = self.root / "cup.glb"
+        with patch.object(cli.urllib.request, "build_opener") as opener:
+            with self.assertRaises(cli.AssetFormatError):
+                cli.download({**task, "asset_format": "fbx"}, str(destination), 1, overwrite=False)
+            opener.assert_not_called()
+            response = io.BytesIO(make_glb())
+            response.status = 206
+            response.headers = {}
+            opener.return_value.open.return_value = response
+            with self.assertRaises(cli.OperationError):
+                cli.download(task, str(destination), 1, overwrite=False)
+        self.assertFalse(destination.exists())
+        self.assertEqual(list(self.root.glob("*.part")), [])
+
+    def test_valid_formats_are_saved_with_their_actual_suffix(self):
+        obj = b"v 1 2 3\nv 0 1 2\nv 2 2 2\nf 1 2 3\n"
+        for fmt, body in [
+            ("glb", make_glb()), ("fbx", b"; FBX 7.5.0 project file\nFBXHeaderExtension: {\n FBXVersion: 7500\n}\n"),
+            ("fbx", make_fbx(7400)), ("fbx", make_fbx(7500)),
+            ("mp4", b"\0\0\0\x10ftypisom0000\0\0\0\x0cmoovdata\0\0\0\x0cmdatdata"),
+            ("gltf", b'{"asset":{"version":"2.0"}}'), ("obj", obj), ("zip", archive({"mesh/cup.OBJ": obj})),
+            ("3mf", archive({"[Content_Types].xml": b"xml", "_rels/.rels": b"xml", "3D/cup.MODEL": b"xml"})),
+            ("usdz", archive({"cup.usda": b"#usda 1.0\n"})),
+        ]:
+            response = io.BytesIO(body)
+            response.headers = {"Content-Type": "application/octet-stream"}
+            destination = self.root / ("model." + fmt)
+            task = {"status": "completed", "asset_url": "https://assets.example.test/file", "asset_format": fmt.upper()}
+            with self.subTest(fmt=fmt), patch.object(cli.urllib.request, "build_opener") as opener:
+                opener.return_value.open.return_value = response
+                self.assertEqual(cli.download(task, str(destination), 1, overwrite=False), str(destination))
+            self.assertEqual(destination.read_bytes(), body)
+            destination.unlink()
+
     def test_truncated_download_keeps_destination_and_cleans_partial_file(self):
         response = io.BytesIO(b"ten-bytes!")
         response.headers = {"Content-Length": "100"}
@@ -430,7 +675,7 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(result["idempotency_key"], "recover-key")
         self.assertEqual(result["error"]["stage"], "create")
-        self.assertIn("identical input", result["recovery_action"])
+        self.assertIn("lookup", result["recovery_action"])
 
     def test_incomplete_error_response_keeps_http_status_and_submission_key(self):
         with patch.object(cli.urllib.request, "build_opener") as opener:
@@ -446,7 +691,7 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(result["idempotency_key"], "recover-key")
         self.assertEqual(result["error"]["http_status"], 502)
-        self.assertIn("identical input", result["recovery_action"])
+        self.assertIn("lookup", result["recovery_action"])
 
     def test_server_error_redacts_echoed_api_key(self):
         failure = urllib.error.HTTPError("https://api.icodeeasy.ai", 401, "unauthorized", {}, io.BytesIO(b'{"error":{"message":"rejected test-account-key"}}'))

@@ -253,6 +253,8 @@ export ICODEEASY_API_KEY="<your-api-key>"
 
 例如 `$hunyuan-3d-3-1-icodeeasy 生成一个低模陶杯并保存为 GLB`，或 `$seedance-2-5-flash-icodeeasy 生成一段 6 秒的湖面晨雾视频`。实际创建任务会产生付费调用，获得授权后使用 `--confirm-paid`。可以先用 `--dry-run` 检查请求，3D 任务还可以用 `quote` 查询当前报价。
 
+3D 付费任务可在 `create` 或 `run` 时用 `--max-price-rmb` 设置用户批准的正数报价上限。遇到 HTTP `409 price_changed`，重新查价并获得授权。每次创建前保存唯一的幂等键。提交结果不确定且未收到任务 ID 时，先用 `lookup --idempotency-key "$task_key"` 只读查询原键。若返回 `404`，稍后再查或联系支持，勿重发。
+
 等待或下载中断时，保存任务 ID 并查询、下载同一任务。成功的视频也可以从 API Key 所属账号的[日志明细](https://icodeeasy.ai/dashboard/logs/)找回。
 
 ### 音乐生成与语音合成

@@ -11,7 +11,9 @@ description: Use when generating Seedance 2.0 videos (doubao-seedance-2.0) throu
 
 首帧用 `--first-frame HTTPS_URL`，首尾帧同时添加 `--last-frame HTTPS_URL`。帧引导省略 `--ratio` 时使用 `adaptive`，也可显式选择脚本支持的比例。
 
-默认开启音轨，可加 `--no-generate-audio` 关闭。比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
+比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
+
+新任务无需指定音轨参数。旧命令仍可传 `--no-generate-audio`（`generate_audio=false`），视频始终有声，按有声价计费。
 
 先用下列命令离线预检。用户授权付费生成后，用 `--confirm-paid` 替换 `--dry-run`，并先创建输出目录。
 

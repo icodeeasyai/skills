@@ -16,6 +16,7 @@ MODEL_SPEC = StandardModelSpec(
     default_duration=4,
     supports_audio=True,
     default_audio=True,
+    always_generates_audio=True,
     supports_first_frame=True,
     supports_last_frame=True,
     max_reference_images=2,

@@ -18,6 +18,8 @@ When a task ID has been returned, a polling 404, timeout, or download error does
 
 Credentials are read from `ICODEEASY_API_KEY`, then `OPENAI_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. Do not print, save, or commit keys. For media inputs, check whether the command expects a public HTTPS URL or an uploaded asset ID. See [reference media](references/api.md#reference-media) for the upload procedure.
 
+All new Seedance 2.x videos include audio and use the same rate regardless of the audio flag. Omit the audio flag for new requests. Older commands using `--no-generate-audio` still work. Seedance 1.5 Pro still offers silent video.
+
 ## Example
 
 Preview the request offline. After the user authorizes a paid generation, replace `--dry-run` with `--confirm-paid`.

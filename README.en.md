@@ -162,6 +162,8 @@ The general [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) 
 
 ### 3D and video generation
 
+New Seedance 2.x videos always include audio. Older commands using `--no-generate-audio` still work and use the same rate as videos with audio. Seedance 1.5 Pro still supports silent video.
+
 | Model | Skill |
 | --- | --- |
 | Hunyuan 3D 3.1 | [hunyuan-3d-3-1-icodeeasy](hunyuan-3d-3-1-icodeeasy/SKILL.md) |

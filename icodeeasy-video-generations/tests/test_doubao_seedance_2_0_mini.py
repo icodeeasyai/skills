@@ -41,7 +41,7 @@ class Seedance20MiniTests(unittest.TestCase):
             with self.subTest(arguments=arguments), self.assertRaises(SystemExit):
                 parser.parse_args(arguments)
 
-    def test_audio_is_enabled_by_default_and_can_be_disabled(self) -> None:
+    def test_audio_defaults_to_true_and_preserves_legacy_request_value(self) -> None:
         args = build_standard_parser(MODEL_SPEC).parse_args(
             ("create", "--prompt", "A small robot", "--resolution", "480p")
         )

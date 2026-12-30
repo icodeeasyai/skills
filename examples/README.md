@@ -17,7 +17,7 @@ python3 examples/preview.py
 | 字段 | 调用的 Skill | 核对项 |
 | --- | --- | --- |
 | `image` | [Image 2.6 Sunburst](../image26-sunburst-icodeeasy/SKILL.md) | `aspect_ratio` 为 `16:9`，单张 1K PNG |
-| `video` | [Seedance 2.5 Flash](../seedance-2-5-flash-icodeeasy/SKILL.md) | `ratio` 与封面一致，480p，`duration` 为 6，关闭内置声音以便单独配音 |
+| `video` | [Seedance 2.5 Flash](../seedance-2-5-flash-icodeeasy/SKILL.md) | `ratio` 与封面一致，480p，`duration` 为 6，视频自带音轨，可在剪辑时混入下方的雨声 |
 | `audio` | [ElevenLabs Sound Effects v3](../elevenlabs-sfx-v3-icodeeasy/SKILL.md) | `duration_seconds` 与视频时长相同，`loop` 为真 |
 | `mesh` | [混元 3D 3.1](../hunyuan-3d-3-1-icodeeasy/SKILL.md) | `texture` 为假，提示词只描述杯子，排除桌面和窗户 |
 

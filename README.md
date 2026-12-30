@@ -162,6 +162,8 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
 
 ### 3D 生成与视频生成
 
+Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令仍可传 `--no-generate-audio`，但不会关闭音轨。Seedance 1.5 Pro 仍可生成无声视频。
+
 | 模型 | Skill |
 | --- | --- |
 | 混元 3D 3.1 | [hunyuan-3d-3-1-icodeeasy](hunyuan-3d-3-1-icodeeasy/SKILL.md) |

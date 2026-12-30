@@ -92,6 +92,38 @@ def _run_arguments(key: str) -> tuple[str, ...]:
 
 
 class ModelRunnerRecoveryTests(unittest.TestCase):
+    def test_seedance_audio_compatibility(self) -> None:
+        for suffix in ("2_0", "2_0_fast", "2_0_mini", "2_5", "2_5_flash", "2_6", "2_6_flash", "1_5_pro"):
+            script = SCRIPTS / f"doubao_seedance_{suffix}.py"
+            fixed_audio = suffix.startswith("2_")
+            with self.subTest(script=script.name):
+                help_text = _run_human(script, "http://127.0.0.1:1", "run", "--help")
+                self.assertEqual(help_text.returncode, 0)
+                self.assertEqual("--no-generate-audio" in help_text.stdout, not fixed_audio)
+                args = ("create", "--prompt", "Dawn", "--dry-run", "--no-generate-audio")
+                result = _run_human(script, "http://127.0.0.1:1", *args)
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual("always include audio" in result.stderr, fixed_audio)
+                preview = _run(script, "http://127.0.0.1:1", *args)
+                self.assertEqual(preview.returncode, 0)
+                self.assertEqual(preview.stderr, "")
+                self.assertIs(json.loads(preview.stdout)["generate_audio"], False)
+
+    def test_seedance_legacy_audio_retry_preserves_request_and_key(self) -> None:
+        args = (*_create_arguments("idem-original-audio"), "--no-generate-audio")
+        with FakeVideoAPI() as api:
+            first = _run_human(STANDARD_SCRIPT, api.base_url, *args)
+            retry = _run(STANDARD_SCRIPT, api.base_url, *args)
+        self.assertEqual(first.returncode, 0)
+        self.assertIn("always include audio", first.stderr)
+        self.assertEqual(retry.returncode, 0)
+        self.assertEqual(retry.stderr, "")
+        self.assertEqual(len(api.requests), 2)
+        self.assertEqual(api.created_task_count, 1)
+        self.assertIn("idem-original-audio", api.tasks)
+        self.assertEqual(api.requests[0]["body"], api.requests[1]["body"])
+        self.assertIs(json.loads(api.requests[0]["body"])["generate_audio"], False)
+
     def test_human_create_displays_key_before_standard_or_motion_post(self) -> None:
         cases = (
             (STANDARD_SCRIPT, ()),

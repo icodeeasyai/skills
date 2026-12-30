@@ -32,6 +32,7 @@ OFFICIAL_HOSTS = frozenset(
 KEY_ENV_ORDER = ("ICODEEASY_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 MAX_IDEMPOTENCY_KEY_LENGTH = 128
 MAX_DOWNLOAD_REDIRECTS = 2
+FIXED_AUDIO_NOTICE = "New videos always include audio. The rate for video with audio applies."
 TASK_STATUSES_IN_PROGRESS = frozenset({"queued", "running"})
 TASK_STATUSES_TERMINAL = frozenset({"succeeded", "failed"})
 LOCAL_REFERENCE_HOSTS = frozenset(
@@ -100,6 +101,7 @@ class StandardModelSpec:
     optional_prompt: bool = False
     configure: Callable[[argparse.ArgumentParser], None] | None = None
     finish_payload: Callable[[argparse.Namespace, dict[str, Any]], None] | None = None
+    always_generates_audio: bool = False
 
 
 @dataclass(frozen=True)
@@ -188,7 +190,17 @@ def build_standard_parser(spec: StandardModelSpec) -> argparse.ArgumentParser:
             )
         else:
             command.set_defaults(duration=None)
-        if spec.supports_audio:
+        if spec.always_generates_audio:
+            command.add_argument(
+                "--generate-audio", action="store_true", default=spec.default_audio,
+                help=FIXED_AUDIO_NOTICE,
+            )
+            # Preserve the original request body when replaying older submissions.
+            command.add_argument(
+                "--no-generate-audio", dest="generate_audio", action="store_false",
+                help=argparse.SUPPRESS,
+            )
+        elif spec.supports_audio:
             command.add_argument(
                 "--generate-audio",
                 action=argparse.BooleanOptionalAction,
@@ -372,6 +384,11 @@ def run_standard_model(spec: StandardModelSpec, argv: list[str] | None = None) -
     task_status: str | None = None
     try:
         payload = build_standard_payload(spec, args)
+        if spec.always_generates_audio and args.generate_audio is False and not args.json:
+            print(
+                f"--no-generate-audio is accepted for compatibility. {FIXED_AUDIO_NOTICE}",
+                file=sys.stderr,
+            )
         if args.dry_run:
             emit_result(payload, json_mode=args.json)
             return 0

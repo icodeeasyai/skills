@@ -38,7 +38,7 @@ class OfflineExamples(unittest.TestCase):
         self.assertEqual((image["aspect_ratio"], video["ratio"]), ("16:9", "16:9"))
         self.assertEqual(video["model"], "doubao-seedance-2-5-flash")
         self.assertEqual(video["resolution"], "480p")
-        self.assertFalse(video["generate_audio"])
+        self.assertTrue(video["generate_audio"])
         self.assertEqual((video["duration"], audio["duration_seconds"]), (6, 6))
         self.assertEqual(audio["model"], "elevenlabs-sfx-v3")
         self.assertTrue(audio["loop"])

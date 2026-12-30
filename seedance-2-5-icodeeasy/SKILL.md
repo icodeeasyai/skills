@@ -11,7 +11,9 @@ description: Use when generating Seedance 2.5 videos (doubao-seedance-2.5) throu
 
 首帧用 `--first-frame HTTPS_URL`，首尾帧同时添加 `--last-frame HTTPS_URL`。帧引导且没有参考视频时，省略 `--ratio` 或设为 `adaptive`，输出画幅跟随首帧。需要固定画幅时先裁剪首帧。
 
-默认开启音轨，可加 `--no-generate-audio` 关闭。比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
+比例可选 `16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`21:9`、`adaptive`。
+
+新任务无需指定音轨参数。旧命令仍可传 `--no-generate-audio`（`generate_audio=false`），视频始终有声，按有声价计费。
 
 参考视频用可重复的 `--reference-video HTTPS_URL`，最多 10 段。每段 MP4/MOV 2–30 秒，合计最多 30 秒。可搭配 `--reference-image HTTPS_URL`，同一请求的图片总数最多两张。在提示词中按传入顺序使用 `@Video1`、`@Video2`。参考视频模式可以设固定比例，图片作为普通参考。输入和输出共同参与计费，素材限制见 [模型 API 文档](https://icodeeasy.ai/docs/model-doubao-seedance-2-5/?utm_source=icodeeasy_skills&utm_medium=owned)。
 

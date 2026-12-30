@@ -17,7 +17,7 @@ Each field in the output contains a request body. Check these defaults before pl
 | Field | Skill | Expected settings |
 | --- | --- | --- |
 | `image` | [Image 2.6 Sunburst](../image26-sunburst-icodeeasy/SKILL.md) | One 1K PNG with `aspect_ratio` set to `16:9` |
-| `video` | [Seedance 2.5 Flash](../seedance-2-5-flash-icodeeasy/SKILL.md) | Same `ratio` as the still, 480p, `duration` of 6 and native audio off for a separate soundtrack |
+| `video` | [Seedance 2.5 Flash](../seedance-2-5-flash-icodeeasy/SKILL.md) | Same `ratio` as the still, 480p, `duration` of 6 and built-in audio. Mix in the rain effect below when editing |
 | `audio` | [ElevenLabs Sound Effects v3](../elevenlabs-sfx-v3-icodeeasy/SKILL.md) | `duration_seconds` matches the shot and `loop` is true |
 | `mesh` | [Hunyuan 3D 3.1](../hunyuan-3d-3-1-icodeeasy/SKILL.md) | `texture` is false and the prompt describes only the cup, leaving out the table and window |
 

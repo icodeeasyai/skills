@@ -51,7 +51,7 @@ def main():
             "icodeeasy-video-generations/scripts/doubao_seedance_2_5_flash.py", "--json", "run",
             "--prompt", f"Slow push toward {SCENE}. Steam rises from the rim.",
             "--ratio", args.ratio, "--resolution", "480p", "--duration", seconds,
-            "--no-generate-audio", "--output", "./out/cup.mp4",
+            "--output", "./out/cup.mp4",
         )
     if args.task in ("all", "audio"):
         scene["audio"] = dry_run(

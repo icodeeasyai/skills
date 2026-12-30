@@ -52,9 +52,11 @@ All model commands offer `create` and `run`:
 - `create` submits one paid task and returns its ID.
 - `run` submits once, polls that same ID until terminal state, and supports `--output` to download the completed video.
 
+All Seedance 2.x models include audio in the video and its price. Omit the audio flag for new tasks. The CLI still sends `generate_audio=false` for `--no-generate-audio` so a retry can reproduce the original request body. The flag has no effect on new output or pricing. Seedance 1.5 Pro still supports silent video.
+
 Seedance 2.5 and 2.5 Flash support repeatable `--reference-video HTTPS_URL` and `--reference-image HTTPS_URL` in reference-video mode. Use `--first-frame` and optionally `--last-frame` in frame mode, with the ratio omitted or set to `adaptive`. MiniMax H3 accepts fixed ratios with frame inputs. See the [public video API guide](https://icodeeasy.ai/docs/video-generation/) for media limits.
 
-Seedance 2.6 Flash accepts 480p, 720p (default), or 1080p and generates 4–30 seconds with audio on by default. Use up to two reference images and five reference videos (2–30 seconds each, 30 seconds combined). Frame guidance uses `adaptive` and cannot be mixed with ordinary references. The service measures input video duration for validation and billing.
+Seedance 2.6 Flash accepts 480p, 720p (default), or 1080p and generates 4–30 seconds of video with audio. Use up to two reference images and five reference videos (2–30 seconds each, 30 seconds combined). Frame guidance uses `adaptive` and cannot be mixed with ordinary references. The service measures input video duration for validation and billing.
 
 ## Reference media
 

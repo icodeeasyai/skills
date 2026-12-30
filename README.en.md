@@ -255,6 +255,8 @@ Try `$hunyuan-3d-3-1-icodeeasy create a low-poly ceramic cup as a GLB` or `$seed
 
 For paid 3D tasks, use `--max-price-rmb` with `create` or `run` to cap the creation quote at the positive RMB amount the user approved. If you receive HTTP `409 price_changed`, get a fresh quote and ask for approval again. Save a unique idempotency key before each submission. If the outcome is uncertain and you have no task ID, run the read-only `lookup --idempotency-key "$task_key"` with the original key. On `404`, check again later or contact support. Do not resubmit.
 
+Spell out 3D command flags in full. Both `run --output PATH` and `download TASK_ID --output PATH` save the data, materials and textures referenced by a glTF or OBJ model. Use a separate directory per task and keep the files listed in `output` and `sidecars` together. If a file is missing or a name conflicts, [recover the existing download](icodeeasy-3d-generations/references/operations.md).
+
 If polling or downloading is interrupted, keep the task ID and recover the same task. Completed videos are also available in the API key owner's [usage details](https://icodeeasy.ai/dashboard/logs/).
 
 ### Music generation and text-to-speech

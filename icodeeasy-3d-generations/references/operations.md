@@ -4,9 +4,9 @@
 
 除文生动作和 Tripo 动画外，模型来源三选一。
 
-- `source_task_id` 引用本账户已完成、输出格式相符的 3D 任务。
+- `source_task_id` 引用本账户已完成、输出格式相符的 3D 任务。若 `assets` 中 glTF 或 OBJ 标有 `requires_sidecars: true`，该文件无法单独复用。任务中还有符合操作要求的独立文件时，服务会选用该文件。否则请先在本地合并资源，再提供该操作支持的完整模型。
 - `model_url` 使用公开 HTTPS 直链，路径包含正确的文件扩展名。Tripo 绑骨及检查的 GLB 直链文件最多 150 MB。
-- `asset_id` 引用本账户上传的临时 GLB，仅限接受 GLB 的操作。需要上传本地 GLB v2 时，先用 `upload ./model.glb --dry-run` 检查文件大小和文件头。文件上限 10 MiB，资源必须内嵌。用户授权上传后，换成 `--confirm-upload`，保存返回的 `id` 并在 `expires_at` 之前使用。
+- `asset_id` 引用本账户上传的临时 GLB，仅限接受 GLB 的操作。需要上传本地 GLB v2 时，先用 `upload ./model.glb --dry-run` 检查容器、场景、网格、缓冲区范围和数据。文件上限 10 MiB，资源必须内嵌。请使用带有可读取三角网格的 GLB。仅含 Draco 压缩数据且未提供普通几何数据作为后备的模型暂时无法校验，请先导出未压缩的 GLB。用户授权上传后，换成 `--confirm-upload`，保存返回的 `id` 并在 `expires_at` 之前使用。
 
 ## 请求示例
 
@@ -27,10 +27,12 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
 
 ## 保存处理结果
 
-可能返回多个文件时，运行 `run` 先省略 `--output`。状态为 `completed` 且有 `asset_url` 时，用 `download TASK_ID --output PATH` 保存主文件，扩展名与实际 `asset_format` 一致。逐项核对 `assets` 中的 `format` 与 `url`，另存所需的其他文件。访问签名链接时不要携带 API Key。
+可能返回多个文件时，运行 `run` 先省略 `--output`。状态为 `completed` 且有 `asset_url` 时，用 `download TASK_ID --output PATH` 保存主文件，扩展名与实际 `asset_format` 一致。已知格式时也可直接用 `run --output PATH`。两种方式都只从同一任务的 `assets` 中下载主文件实际引用的配套文件，不跟随模型内的网址，不下载无关的备选格式或预览图。访问签名链接时不要携带 API Key。
+
+为每个任务选择独立的保存目录。例如 `download TASK_ID --output ./out/models/TASK_ID/cup.obj` 会自动保存 OBJ 引用的 MTL 和材质引用的 PNG、JPEG 或 WebP 贴图。配套文件与主文件同目录，保留引用名和大小写。脚本返回 `output` 和 `sidecars` 路径列表。缺件、文件名有歧义、下载中断或配套文件与既有内容冲突时，保留任务 ID 到空目录重试下载。一直缺件时，联系支持，不要重复购买。`--overwrite` 只授权替换主文件。
 
 - 请求 OBJ 时也可能收到含 OBJ 的 ZIP，按 `.zip` 保存后解压。不要直接将压缩包改名为 `.obj`。
-- 请求 GLTF 时也可能收到 GLB，按 `.glb` 保存。若返回 `.gltf` 和独立的 `.bin`，将配套文件按 GLTF 引用的名称放在一起。
+- 请求 GLTF 时也可能收到 GLB，按 `.glb` 保存。若返回 `.gltf`，脚本自动保存它引用的独立 `.bin` 和贴图文件。
 - 3MF 和 USDZ 本身使用 ZIP 容器，仍分别保存为 `.3mf`、`.usdz`。
 
 ## Tripo 绑骨和动画

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import errno
+import filecmp
 import http.client
 import io
 import ipaddress
@@ -12,7 +14,7 @@ import json
 import math
 import os
 import re
-import shutil
+import struct
 import sys
 import tempfile
 import time
@@ -283,25 +285,90 @@ def validate_options(model, mode, texture, options):
 def validate_input_url(url):
     if not isinstance(url, str) or len(url.encode("utf-8")) > 8192:
         raise ValueError("expected an HTTPS URL of at most 8192 bytes")
+    # urlsplit silently removes tabs and line breaks and does not validate escapes.
+    if re.search(r"[\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})", url):
+        raise ValueError("input URL has a control character or invalid percent escape")
     validate_asset_url(url)
     parsed = urllib.parse.urlsplit(url)
     if parsed.fragment or parsed.port is not None:
         raise ValueError("input URLs cannot include an explicit port or fragment")
 
 
-def validate_image(data):
-    png = data.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR") and b"IDAT" in data and b"IEND" in data
-    jpeg = data.startswith(b"\xff\xd8\xff") and b"\xff\xda" in data and b"\xff\xd9" in data
-    if len(data) > 60 * 1024 * 1024 or not (png or jpeg):
+def jpeg_dimensions(data):
+    # Skip length-prefixed segments (including EXIF thumbnails) before the frame.
+    offset = 2
+    while offset + 4 <= len(data) and data[offset] == 0xff:
+        marker = data[offset + 1]
+        if marker == 0xff:  # marker fill byte
+            offset += 1
+            continue
+        length = int.from_bytes(data[offset + 2:offset + 4], "big")
+        end = offset + 2 + length
+        if length < 2 or end > len(data) or marker in (0xd9, 0xda):
+            break
+        if marker in (0xc0, 0xc1, 0xc2):  # baseline, extended sequential, progressive
+            if length < 8 or data[offset + 4] != 8 or length != 8 + 3 * data[offset + 9]:
+                break
+            scan = data.find(b"\xff\xda", end)
+            if scan < 0 or data.find(b"\xff\xd9", scan + 2) < 0:
+                break
+            height = int.from_bytes(data[offset + 5:offset + 7], "big")
+            width = int.from_bytes(data[offset + 7:offset + 9], "big")
+            return width, height
+        offset = end
+    raise ValueError("invalid JPEG reference image")
+
+
+def validate_image_dimensions(model, width, height, size):
+    if min(width, height) < 1 or width * height > 40_000_000:
+        raise ValueError(f"invalid {width}×{height} reference image, maximum 40 million pixels")
+    if model.startswith("hy-"):
+        minimum, threshold = 128, 8 << 20
+    elif model in ("tripo-h3.1", "tripo-h3.5"):
+        minimum, threshold = 256, 10 << 20
+    else:
+        return
+    # The relay checks side lengths after resizing oversized uploads for storage.
+    longest = max(width, height)
+    if size > threshold and longest > 1536:
+        width, height = max(1, width * 1536 // longest), max(1, height * 1536 // longest)
+    if min(width, height) < minimum or max(width, height) > 5000:
+        raise ValueError(f"{model} reference is {width}×{height} pixels, each side must be {minimum}–5000 pixels")
+
+
+def validate_image(data, model):
+    if len(data) > 60 * 1024 * 1024:
+        raise ValueError("Base64 image input must be at most 60 MiB")
+    if data.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"):
+        if (len(data) < 33 or zlib.crc32(data[12:29]) != int.from_bytes(data[29:33], "big")
+                or data.find(b"IDAT", 33) < 0 or data.find(b"IEND", 33) < 0):
+            raise ValueError("invalid PNG reference image")
+        width = int.from_bytes(data[16:20], "big")
+        height = int.from_bytes(data[20:24], "big")
+    elif data.startswith(b"\xff\xd8\xff"):
+        width, height = jpeg_dimensions(data)
+    else:
         raise ValueError("expected a PNG or JPEG of at most 60 MiB")
+    validate_image_dimensions(model, width, height, len(data))
+
+
+def request_fields(pairs):
+    fields = {}
+    for name, value in pairs:
+        if name in fields:
+            raise ValueError("duplicate JSON field in request")
+        if value is None:
+            raise ValueError("omit unset fields instead of passing null")
+        fields[name] = value
+    return fields
 
 
 def load_request(args):
     if args.request == "-":
-        payload = json.load(sys.stdin)
+        payload = json.load(sys.stdin, object_pairs_hook=request_fields)
     else:
         with open(args.request, encoding="utf-8") as source:
-            payload = json.load(source)
+            payload = json.load(source, object_pairs_hook=request_fields)
     if isinstance(payload, dict) and "operation" in payload:
         if args.image_file:
             raise ValueError("operations do not support --image-file")
@@ -311,10 +378,9 @@ def load_request(args):
         raise ValueError("request must be a JSON object containing model")
     if payload.keys() - {"model", "texture", "options", *INPUTS}:
         raise ValueError("unsupported generation request fields")
-    # Older request templates can include unset optional fields. The API treats
-    # nulls and blank text/URL values as absent, but empty image data is invalid.
-    for field, value in list(payload.items()):
-        if value is None or (field in ("prompt", "image_url") and isinstance(value, str) and not value.strip()):
+    # Older templates can leave optional text or URL inputs blank.
+    for field in ("prompt", "image_url"):
+        if isinstance(payload.get(field), str) and not payload[field].strip():
             del payload[field]
     model = payload["model"].strip()
     options = payload.get("options", {})
@@ -329,7 +395,7 @@ def load_request(args):
         if image.stat().st_size > 60 * 1024 * 1024:
             raise ValueError("Base64 image input must be at most 60 MiB")
         content = image.read_bytes()
-        validate_image(content)
+        validate_image(content, model)
         payload["image_base64"] = base64.b64encode(content).decode("ascii")
     selected = [name for name in INPUTS if name in payload and not (sketch and name == "prompt")]
     if sketch and selected not in (["image_url"], ["image_base64"]):
@@ -338,8 +404,8 @@ def load_request(args):
         raise ValueError("provide exactly one of prompt, image_url, image_base64, or image_views")
     mode = {"prompt": "text", "image_views": "multiview"}.get(selected[0], "image")
     validate_options(model, mode, payload.get("texture", False), options)
-    if "options" in payload and not options and model in ("hy-3d-express", "hy-3d-3.1"):
-        raise ValueError("omit empty options for this model")
+    if not options:
+        payload.pop("options", None)
     if mode == "multiview":
         views = payload["image_views"]
         allowed = {"front", "left", "right", "back"}
@@ -358,9 +424,9 @@ def load_request(args):
         encoded = re.sub(r"^data:image/(?:png|jpeg);base64,", "", data.strip())
         if len(encoded) > 80 * 1024 * 1024:
             raise ValueError("Base64 image input must be at most 60 MiB")
-        validate_image(base64.b64decode(encoded, validate=True))
-    if "image_base64" not in payload and len(json.dumps(payload, ensure_ascii=False).encode()) > 32 * 1024:
-        raise ValueError("generation request without image_base64 exceeds 32 KiB")
+        validate_image(base64.b64decode(encoded, validate=True), model)
+    if "image_base64" not in payload and len(json.dumps(payload, ensure_ascii=False).encode()) > 64 * 1024:
+        raise ValueError("generation request without image_base64 exceeds 64 KiB")
     return payload, mode
 
 
@@ -374,7 +440,8 @@ def validate_asset_url(url):
     if not isinstance(url, str) or not url.strip():
         raise OperationError("a valid public HTTPS asset URL is required")
     parsed = urllib.parse.urlsplit(url)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+    if (parsed.scheme != "https" or not parsed.hostname or re.search(r"[\s\\%@]", parsed.netloc)
+            or re.search(r"[\x00-\x1f\x7f]", url)):
         raise OperationError("a valid public HTTPS asset URL is required")
     if parsed.hostname == "localhost" or parsed.hostname.endswith(".localhost"):
         raise OperationError("asset URL must use a public host")
@@ -415,8 +482,8 @@ def checked_price(values):
         return None
     # Send the exact decimal the caller approved, without rounding through a float.
     decimal = r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[Ee][+-]?[0-9]+)?"
-    if not re.fullmatch(decimal, value) or not 0 < float(value) < math.inf:
-        raise ValueError("--max-price-rmb requires a finite positive decimal amount")
+    if len(value) > 2048 or not re.fullmatch(decimal, value) or not 0 < float(value) < math.inf:
+        raise ValueError("--max-price-rmb requires a finite positive decimal amount of at most 2048 characters")
     return value
 
 
@@ -474,42 +541,288 @@ def poll(args, root, key, task_id, *, wait):
         time.sleep(min(args.interval, remaining))
 
 
-def valid_manifest(data, *, embedded):
-    try:
-        doc = json.loads(data)
-    except (ValueError, RecursionError):
-        return False
-    if not isinstance(doc, dict) or not isinstance(doc.get("asset"), dict) or doc["asset"].get("version") != "2.0":
-        return False
-    for name in ("buffers", "images"):
-        if not isinstance(doc.get(name, []), list):
-            return False
-        for item in doc.get(name, []):
-            if not isinstance(item, dict):
-                return False
-            if "uri" in item:
-                uri = item["uri"]
-                if not isinstance(uri, str) or not uri or (embedded and not (uri.lower().startswith("data:") and "," in uri)):
-                    return False
-    return True
+def valid_manifest(data, *, embedded, references=None):
+    return _valid_gltf(data, embedded=embedded, references=references)
+
+
+def valid_gltf_files(data, files):
+    """Recheck external geometry using only the downloader's staged files."""
+    return _valid_gltf(data, embedded=False, files=files)
 
 
 def valid_glb(source, size):
-    header = source.read(12)
-    if size < 24 or header[:8] != b"glTF\x02\0\0\0" or int.from_bytes(header[8:], "little") != size:
+    if size < 24 or source.seek(0, os.SEEK_END) != size:
         return False
+    source.seek(0)
+    header = source.read(12)
+    if header[:8] != b"glTF\x02\0\0\0" or int.from_bytes(header[8:], "little") != size:
+        return False
+    manifest = binary = None
     while source.tell() < size:
-        first = source.tell() == 12
         chunk = source.read(8)
         length = int.from_bytes(chunk[:4], "little")
-        if len(chunk) < 8 or not length or length % 4 or source.tell() + length > size:
+        if len(chunk) != 8 or not length or length % 4 or source.tell() + length > size:
             return False
-        if first:
-            if chunk[4:] != b"JSON" or length > 32 << 20 or not valid_manifest(source.read(length), embedded=True):
+        if manifest is None:
+            if chunk[4:] != b"JSON" or length > 32 << 20:
                 return False
+            manifest = source.read(length)
         else:
-            source.seek(length, os.SEEK_CUR)
-    return True
+            if chunk[4:] == b"JSON":
+                return False
+            if chunk[4:] == b"BIN\0":
+                if source.tell() != 28 + len(manifest):
+                    return False
+                binary = (source, source.tell(), length)
+            source.seek(length, os.SEEK_CUR)  # Keep unknown extension chunks.
+    return _valid_gltf(manifest, embedded=True, binary=binary)
+
+
+def _gltf_require(condition):
+    if not condition:
+        raise ValueError("invalid glTF")
+
+
+def _gltf_uint(value, minimum=0):
+    _gltf_require(type(value) is int and minimum <= value < 1 << 63)
+    return value
+
+
+def _gltf_data(uri):
+    header, payload = uri.split(",", 1)
+    _gltf_require(not re.search(r"%(?![0-9a-fA-F]{2})", payload))
+    raw = urllib.parse.unquote_to_bytes(payload)
+    if header.lower().endswith(";base64"):
+        raw = base64.b64decode(raw.replace(b"\r", b"").replace(b"\n", b""), validate=True)
+    return raw
+
+
+_GLTF_WIDTH = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+_GLTF_INDEX = {5121: "B", 5123: "H", 5125: "I"}
+
+
+def _gltf_accessor(a, views):
+    def fits(item, count, width, step, span, *, sparse=False):
+        view = views[_gltf_uint(item["bufferView"])]
+        offset = _gltf_uint(item.get("byteOffset", 0))
+        stride = view.get("byteStride", step)
+        _gltf_require(offset % width == view.get("byteOffset", 0) % width == 0)
+        _gltf_require(not sparse or "byteStride" not in view)
+        _gltf_require(stride >= step and offset + (count - 1) * stride + span <= view["byteLength"])
+
+    count = _gltf_uint(a["count"], 1)
+    width = _GLTF_WIDTH[_gltf_uint(a["componentType"])]
+    _gltf_require(type(a.get("normalized", False)) is bool and not (a.get("normalized") and width == 4))
+    rows = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 2, "MAT3": 3, "MAT4": 4}[a["type"]]
+    step = span = rows * width
+    if a["type"].startswith("MAT"):
+        # Matrix columns align to four bytes. The last column needs no trailing padding.
+        column = (step + 3) & ~3
+        step, span = rows * column, (rows - 1) * column + span
+    if "bufferView" in a:
+        fits(a, count, width, step, span)
+    else:
+        _gltf_require("sparse" in a and _gltf_uint(a.get("byteOffset", 0)) == 0)
+    if "sparse" in a:
+        sparse = a["sparse"]
+        n = _gltf_uint(sparse["count"], 1)
+        component = _gltf_uint(sparse["indices"]["componentType"])
+        _gltf_require(n <= count and component in _GLTF_INDEX)
+        w = _GLTF_WIDTH[component]
+        fits(sparse["indices"], n, w, w, w, sparse=True)
+        fits(sparse["values"], n, width, step, span, sparse=True)
+
+
+def _gltf_scene(doc):
+    accessors = doc["accessors"]
+    # Each accessor is scanned once, using the tightest bound for shared indices.
+    checks, seen, meshes = {}, set(), set()
+    scene = doc["scenes"][_gltf_uint(doc.get("scene", 0))]
+    _gltf_require(isinstance(scene["nodes"], list))
+    stack = scene["nodes"].copy()
+    while stack:
+        index = _gltf_uint(stack.pop())
+        _gltf_require(index not in seen)
+        seen.add(index)
+        node = doc["nodes"][index]
+        _gltf_require(isinstance(node.get("children", []), list))
+        stack.extend(node.get("children", []))
+        if "mesh" not in node:
+            continue
+        mesh = _gltf_uint(node["mesh"])
+        if mesh in meshes:
+            continue
+        meshes.add(mesh)
+        primitives = doc["meshes"][mesh]["primitives"]
+        _gltf_require(isinstance(primitives, list) and primitives)
+        for p in primitives:
+            if "material" in p:
+                _gltf_require(_gltf_uint(p["material"]) < len(doc.get("materials", [])))
+            pos = _gltf_uint(p["attributes"]["POSITION"])
+            _gltf_require(accessors[pos]["type"] == "VEC3")
+            checks[pos] = None
+            count = accessors[pos]["count"]
+            for name, attr in p["attributes"].items():
+                a = accessors[_gltf_uint(attr)]
+                _gltf_require(a["count"] == count)
+                if name == "NORMAL":
+                    _gltf_require(a["type"] == "VEC3")
+                elif name == "TANGENT" or name.startswith(("JOINTS_", "WEIGHTS_")):
+                    _gltf_require(a["type"] == "VEC4")
+                elif name.startswith("TEXCOORD_"):
+                    _gltf_require(a["type"] == "VEC2")
+                elif name.startswith("COLOR_"):
+                    _gltf_require(a["type"] in ("VEC3", "VEC4"))
+            if "indices" in p:
+                idx = _gltf_uint(p["indices"])
+                a = accessors[idx]
+                _gltf_require(a["type"] == "SCALAR" and a["componentType"] in _GLTF_INDEX and not a.get("normalized"))
+                checks[idx] = min(checks.get(idx, count), count)
+                count = a["count"]
+            mode = _gltf_uint(p.get("mode", 4))
+            _gltf_require(count >= 3 and (mode in (5, 6) or (mode == 4 and count % 3 == 0)))
+    _gltf_require(meshes)
+    return checks
+
+
+def _gltf_values(doc, sources, checks):
+    # Overlapping accessors must not cause unbounded rescanning.
+    budget = 8 * (500 << 20)
+
+    def scan(item, count, fmt, limit, *, ordered=False):
+        nonlocal budget
+        view = doc["bufferViews"][item["bufferView"]]
+        source, start = sources[view["buffer"]]
+        if source is None:  # External BIN pending the second pass after download.
+            return
+        row = struct.Struct("<" + fmt)
+        stride = view.get("byteStride", row.size)
+        padding = stride - row.size
+        budget -= count * stride - padding
+        _gltf_require(budget >= 0)
+        record = struct.Struct(row.format + f"{padding}x")
+        stream = source.open("rb") if isinstance(source, Path) else source
+        try:
+            stream.seek(start + view.get("byteOffset", 0) + item.get("byteOffset", 0))
+            last = -1
+            while count:
+                n = min(count, (1 << 20) // stride)
+                count -= n
+                size = n * stride - (0 if count else padding)
+                block = stream.read(size)
+                _gltf_require(len(block) == size)
+                rows = record.iter_unpack(block if count else block + bytes(padding))
+                if limit is None:
+                    _gltf_require(all(math.isfinite(x) and math.isfinite(y) and math.isfinite(z) for x, y, z in rows))
+                else:
+                    for value, in rows:
+                        _gltf_require(value < limit and (not ordered or value > last))
+                        last = value
+        finally:
+            if stream is not source:
+                stream.close()
+
+    for index, limit in checks.items():
+        a = doc["accessors"][index]
+        component = a["componentType"]
+        if limit is None and component != 5126:
+            continue  # Quantized integer positions are always finite.
+        fmt = "fff" if limit is None else _GLTF_INDEX[component]
+        if "bufferView" in a:
+            scan(a, a["count"], fmt, limit)
+        if "sparse" in a:
+            sparse = a["sparse"]
+            indices = sparse["indices"]
+            scan(indices, sparse["count"], _GLTF_INDEX[indices["componentType"]], a["count"], ordered=True)
+            scan(sparse["values"], sparse["count"], fmt, limit)
+
+
+def _valid_gltf(data, *, embedded, references=None, binary=None, files=None):
+    pending, sources = {}, []
+
+    def resource(uri, size, *, buffer, mime=None):
+        _gltf_require(isinstance(uri, str) and uri)
+        if uri[:5].lower() == "data:":
+            raw = _gltf_data(uri)
+            _gltf_require(len(raw) >= size)
+            if buffer:
+                return io.BytesIO(raw)
+            fmt = mime or uri[5:].partition(",")[0].partition(";")[0]
+            _gltf_require(valid_texture_stream(io.BytesIO(raw), 0, len(raw), fmt))
+            return None
+        _gltf_require(not embedded and not re.search(r"[?#]|%(?![0-9a-fA-F]{2})", uri))
+        suffix = Path(urllib.parse.unquote(uri, errors="strict")).suffix.lower()
+        _gltf_require(suffix == ".bin" if buffer else suffix in (".png", ".jpeg", ".jpg", ".webp"))
+        pending[uri] = max(pending.get(uri, 0), size)
+        if buffer and files is not None:
+            path = Path(files[uri])
+            _gltf_require(path.stat().st_size >= size)
+            return path
+        return None
+
+    try:
+        _gltf_require(0 < len(data) <= 32 << 20)
+        doc = json.loads(data.decode("utf-8"), parse_constant=lambda _: _gltf_require(False))
+        asset = doc["asset"]
+        _gltf_require(asset["version"] == "2.0" and asset.get("minVersion", "") in ("", "2.0"))
+        for field in ("buffers", "images", "textures", "materials", "bufferViews", "accessors", "meshes", "nodes", "scenes"):
+            items = doc.get(field, [])
+            _gltf_require(isinstance(items, list) and all(isinstance(i, dict) for i in items))
+        for i, buffer in enumerate(doc["buffers"]):
+            size = _gltf_uint(buffer["byteLength"], 1)
+            if i == 0 and binary is not None:
+                _gltf_require("uri" not in buffer and 0 <= binary[2] - size <= 3)
+                sources.append(binary[:2])
+            else:
+                sources.append((resource(buffer["uri"], size, buffer=True), 0))
+        views = doc["bufferViews"]
+        for view in views:
+            buffer = doc["buffers"][_gltf_uint(view["buffer"])]
+            end = _gltf_uint(view.get("byteOffset", 0)) + _gltf_uint(view["byteLength"], 1)
+            _gltf_require(end <= buffer["byteLength"])
+            if "byteStride" in view:
+                stride = _gltf_uint(view["byteStride"], 4)
+                _gltf_require(stride <= 252 and stride % 4 == 0)
+        checked = set()
+        for image in doc.get("images", []):
+            if "uri" in image:
+                _gltf_require("bufferView" not in image)
+                resource(image["uri"], 1, buffer=False, mime=image.get("mimeType"))
+            else:
+                view = views[_gltf_uint(image["bufferView"])]
+                mime = image["mimeType"]
+                _gltf_require(isinstance(mime, str) and mime)
+                source, start = sources[view["buffer"]]
+                offset, length = start + view.get("byteOffset", 0), view["byteLength"]
+                key = (view["buffer"], offset, length, mime)
+                if source is not None and key not in checked:
+                    if isinstance(source, Path):
+                        with source.open("rb") as stream:
+                            _gltf_require(valid_texture_stream(stream, offset, length, mime))
+                    else:
+                        _gltf_require(valid_texture_stream(source, offset, length, mime))
+                    checked.add(key)
+        for texture in doc.get("textures", []):
+            webp = texture.get("extensions", {}).get("EXT_texture_webp")
+            if "source" in texture or webp is None:
+                _gltf_require(_gltf_uint(texture["source"]) < len(doc["images"]))
+            if webp is not None:
+                _gltf_require(_gltf_uint(webp["source"]) < len(doc["images"]))
+        for material in doc.get("materials", []):
+            pbr = material.get("pbrMetallicRoughness", {})
+            for slot in (pbr.get("baseColorTexture"), pbr.get("metallicRoughnessTexture"),
+                         material.get("normalTexture"), material.get("occlusionTexture"), material.get("emissiveTexture")):
+                if slot is not None:
+                    _gltf_require(_gltf_uint(slot["index"]) < len(doc["textures"]))
+        for accessor in doc["accessors"]:
+            _gltf_accessor(accessor, views)
+        _gltf_values(doc, sources, _gltf_scene(doc))
+        if references is not None:
+            for uri, size in pending.items():
+                references[uri] = max(references.get(uri, 0), size)
+        return True
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError, OSError):
+        return False
 
 
 def has_obj_vertex(data):
@@ -549,13 +862,14 @@ def valid_binary_fbx(source, size, version):
         source.seek(position)
         node = source.read(node_size)
         if node == bytes(node_size):
-            if position == 27 or not 160 <= size - source.tell() < 176:
+            if position == 27 or not 160 <= size - source.tell() <= 176:
                 return False
             source.seek(-16, os.SEEK_END)
             return source.read() == bytes.fromhex("f85a8c6adef5d97eece90ce3758f290b")
         end = int.from_bytes(node[:width], "little")
+        properties = int.from_bytes(node[width:2 * width], "little")
         length = int.from_bytes(node[2 * width:-1], "little")
-        if not node[-1] or not source.tell() + node[-1] + length <= end <= size - 160 - node_size:
+        if not node[-1] or properties > length or not source.tell() + node[-1] + length <= end <= size - 160 - node_size:
             return False
         position = end
     return False
@@ -589,8 +903,6 @@ def valid_asset(path, fmt, *, require_obj):
     with path.open("rb") as source:
         if fmt == "glb":
             return valid_glb(source, size)
-        if fmt == "gltf":
-            return size <= 32 << 20 and valid_manifest(source.read(), embedded=False)
         header = source.read(84)
         if header.lstrip().startswith(b"<"):
             return False
@@ -601,8 +913,6 @@ def valid_asset(path, fmt, *, require_obj):
                 return valid_binary_fbx(source, size, int.from_bytes(header[23:27], "little"))
             text = header + source.read(1 << 20)
             return text.startswith(b"; FBX ") and b"FBXHeaderExtension:" in text and b"FBXVersion:" in text
-        if fmt == "obj":
-            return has_obj_vertex(header + source.read(1 << 20))
         if fmt == "stl":
             count = int.from_bytes(header[80:84], "little")
             return (count > 0 and size == 84 + 50 * count) or (
@@ -615,7 +925,352 @@ def valid_asset(path, fmt, *, require_obj):
     return False
 
 
-def download(task, output, timeout, *, overwrite):
+TEXTURE_TYPES = {"png", "jpeg", "webp"}
+MAX_FILES = 64
+MAX_DOWNLOAD = 500 << 20
+
+
+def normalized_format(extension):
+    extension = extension.lower().lstrip(".")
+    return "jpeg" if extension == "jpg" else extension
+
+
+def file_format(name):
+    return normalized_format(Path(name).suffix)
+
+
+def sidecar_name(reference, *, uri=False):
+    # Loose assets are archived together. Never follow paths or URLs from a model.
+    name = reference[2:] if reference.startswith("./") else reference
+    if uri:
+        name = urllib.parse.unquote(name)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", name):
+        raise AssetFormatError("expected a companion file in the same directory")
+    return name
+
+
+def texture_name(args):
+    # MTL map options precede a single flat filename. Reject ambiguous paths.
+    while args and args[0].startswith("-"):
+        flag = args.pop(0).lower()
+        if flag in ("-o", "-s", "-t"):
+            count = 0
+            for value in args[:3]:
+                try:
+                    float(value)
+                except ValueError:
+                    break
+                count += 1
+        elif flag == "-mm":
+            count = 2
+        elif flag in ("-blendu", "-blendv", "-boost", "-texres", "-clamp", "-bm", "-imfchan", "-type", "-cc", "-colorspace"):
+            count = 1
+        else:
+            count = 0
+        if not count or len(args) <= count:
+            raise AssetFormatError("invalid texture map options in MTL file")
+        args = args[count:]
+    if len(args) != 1 or file_format(args[0]) not in TEXTURE_TYPES:
+        raise AssetFormatError("missing or unsupported MTL texture")
+    return sidecar_name(args[0])
+
+
+def valid_face_index(ref, counts):
+    # Position, position/UV, position//normal, or all three. Negative indices
+    # refer to the vertices seen at this point in the OBJ.
+    parts = ref.split("/")
+    if len(parts) > 3:
+        return False
+    for index, part in enumerate(parts):
+        if index == 1 and not part and len(parts) == 3:
+            continue
+        if not re.fullmatch(r"[+-]?[0-9]{1,19}", part) or not 0 < abs(int(part)) <= counts[index]:
+            return False
+    return True
+
+
+def wavefront_references(path, fmt, needed):
+    references = {}
+    counts = [0, 0, 0]
+    has_material = False
+    name_budget = 8 << 20
+    with path.open("rb") as source:
+        for line in iter(lambda: source.readline((1 << 20) + 1), b""):
+            if line.startswith(b"\xef\xbb\xbf"):
+                line = line[3:]
+            content = line.partition(b"#")[0].strip()
+            if len(line) > 1 << 20 or content.endswith(b"\\"):
+                raise AssetFormatError("unsupported Wavefront line length or continuation")
+            if not content:
+                continue
+            keyword, *args = content.decode("utf-8", "surrogateescape").split()
+            keyword = keyword.lower()
+            if fmt == "obj":
+                if keyword in ("v", "vt", "vn"):
+                    required = 1 if keyword == "vt" else 3
+                    try:
+                        valid = len(args) >= required and all(math.isfinite(float(x)) for x in args)
+                    except ValueError:
+                        valid = False
+                    if not valid:
+                        raise AssetFormatError("invalid OBJ vertex")
+                    counts[("v", "vt", "vn").index(keyword)] += 1
+                elif keyword == "f":
+                    if len(args) < 3 or not all(valid_face_index(arg, counts) for arg in args):
+                        raise AssetFormatError("invalid OBJ face indices")
+                elif keyword == "mtllib":
+                    if not args or any(file_format(name) != "mtl" for name in args):
+                        raise AssetFormatError("invalid OBJ material reference")
+                    for ref in args:
+                        references[sidecar_name(ref)] = 1
+                elif keyword == "usemtl":
+                    material = " ".join(args)
+                    if material not in needed:
+                        name_budget -= len(content) + 64
+                        if not material or name_budget < 0:
+                            raise AssetFormatError("invalid OBJ material name or count")
+                        needed.add(material)
+            elif keyword == "newmtl":
+                if not args:
+                    raise AssetFormatError("invalid material in MTL file")
+                has_material = True
+                needed.discard(" ".join(args))
+            elif keyword.startswith("map_") or keyword in ("bump", "disp", "decal", "refl", "norm"):
+                if not has_material:
+                    raise AssetFormatError("texture map without a material in MTL file")
+                references[texture_name(args)] = 1
+            if len(references) >= MAX_FILES:
+                raise AssetFormatError("too many companion files")
+    if fmt == "obj" and not counts[0]:
+        raise AssetFormatError("missing OBJ vertices")
+    if fmt == "mtl" and not has_material:
+        raise AssetFormatError("missing material in MTL file")
+    return references
+
+
+def sidecar_url(task, name):
+    primary = urllib.parse.urlsplit(task["asset_url"])
+    matches = []
+    for item in task.get("assets") or []:
+        if not isinstance(item, dict) or not isinstance(item.get("url"), str):
+            continue
+        parsed = urllib.parse.urlsplit(item["url"])
+        directory, _, filename = parsed.path.rpartition("/")
+        actual = urllib.parse.unquote(filename)
+        if (parsed.netloc.lower() == primary.netloc.lower()
+                and directory == primary.path.rpartition("/")[0] and actual.lower() == name.lower()):
+            matches.append((item, actual))
+    if len(matches) != 1:
+        raise AssetFormatError(f"missing or ambiguous companion file {name} in task assets")
+    item, actual = matches[0]
+    fmt = item.get("format")
+    if actual != name or not isinstance(fmt, str) or normalized_format(fmt) != file_format(name):
+        raise AssetFormatError(f"companion file {name} has inconsistent metadata")
+    return item["url"]
+
+
+def valid_texture_stream(stream, offset, size, fmt):
+    # Lightweight file checks only. Pixel decoding belongs to the service.
+    if size < 20 or not isinstance(fmt, str):
+        return False
+    fmt = normalized_format(fmt.lower().split("/")[-1])
+    stream.seek(offset)
+    header = stream.read(min(33, size))
+    stream.seek(offset + size - 12)
+    tail = stream.read(12)
+    if fmt == "png":
+        if len(header) != 33 or not header.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR") or tail != b"\0\0\0\0IEND\xaeB\x60\x82":
+            return False
+        width, height = struct.unpack(">II", header[16:24])
+        if not 0 < width * height <= 8192 ** 2:
+            return False
+        stream.seek(offset + 8)
+        image_data = False
+        while stream.tell() < offset + size:
+            chunk = stream.read(8)
+            length, tag = int.from_bytes(chunk[:4], "big"), chunk[4:]
+            if len(chunk) != 8 or stream.tell() + length + 4 > offset + size:
+                return False
+            image_data |= tag == b"IDAT" and length > 0
+            crc = zlib.crc32(tag)
+            while length:
+                block = stream.read(min(1 << 20, length))
+                if not block:
+                    return False
+                length -= len(block)
+                crc = zlib.crc32(block, crc)
+            if stream.read(4) != crc.to_bytes(4, "big"):
+                return False
+            if tag == b"IEND":
+                return image_data and stream.tell() == offset + size
+        return False
+    if fmt == "jpeg":
+        if not header.startswith(b"\xff\xd8\xff") or not tail.endswith(b"\xff\xd9"):
+            return False
+        stream.seek(offset)
+        last = b""
+        while stream.tell() < offset + size:
+            block = stream.read(min(1 << 20, offset + size - stream.tell()))
+            if not block:
+                return False
+            if b"\xff\xda" in last + block:
+                return True
+            last = block[-1:]
+        return False
+    if fmt != "webp" or header[:4] != b"RIFF" or header[8:12] != b"WEBP" or int.from_bytes(header[4:8], "little") != size - 8:
+        return False
+    if header[12:16] == b"VP8 ":
+        return size > 30 and header[23:26] == b"\x9d\x01\x2a"
+    if header[12:16] == b"VP8L":
+        return size > 25 and header[20:21] == b"\x2f"
+    return header[12:16] == b"VP8X" and size > 38
+
+
+def valid_texture(path, fmt):
+    with path.open("rb") as stream:
+        return valid_texture_stream(stream, 0, path.stat().st_size, fmt)
+
+
+def fetch_file(url, path, timeout, remaining):
+    validate_asset_url(url)
+    # Signed links authenticate themselves. API credentials stay on the API host.
+    with urllib.request.build_opener(AssetRedirect).open(url, timeout=timeout) as response:
+        if getattr(response, "status", 200) != 200 or response.headers.get("Content-Range"):
+            raise OperationError("download did not return a complete response")
+        content_type = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if content_type in ("text/html", "application/xhtml+xml", "application/xml", "text/xml"):
+            raise AssetFormatError("asset download returned an HTML or XML document")
+        length = response.headers.get("Content-Length")
+        if length is not None and not re.fullmatch(r"[0-9]{1,20}", length):
+            raise OperationError("download returned invalid Content-Length")
+        if length is not None and int(length) > remaining:
+            raise AssetFormatError("model and companion files exceed 500 MiB")
+        with path.open("xb") as target:
+            os.chmod(path, 0o600)
+            while True:
+                block = response.read(1 << 20)
+                if not block:
+                    break
+                if not target.tell() and block[:128].lstrip().lower().startswith((b"<!doctype html", b"<html", b"<?xml")):
+                    raise AssetFormatError("asset download returned an HTML or XML document")
+                if len(block) > remaining:
+                    raise AssetFormatError("model and companion files exceed 500 MiB")
+                target.write(block)
+                remaining -= len(block)
+            if length is not None and int(length) != target.tell():
+                raise OperationError("download was truncated; retry download for the same task")
+            if not target.tell():
+                raise OperationError("download returned an empty file")
+    return remaining
+
+
+def stage_sidecars(task, primary, fmt, timeout, remaining):
+    if fmt not in ("gltf", "obj"):
+        return []
+    assets = task.get("assets", [])
+    if not isinstance(assets, list) or len(assets) > MAX_FILES:
+        raise AssetFormatError("invalid task asset list")
+    needed_materials = set()
+    if fmt == "gltf":
+        if primary.stat().st_size > 32 << 20:
+            raise AssetFormatError("glTF manifest exceeds 32 MiB")
+        data, uris, references = primary.read_bytes(), {}, {}
+        if not valid_manifest(data, embedded=False, references=uris):
+            raise AssetFormatError("downloaded file is not a valid glTF asset")
+        for uri, minimum in uris.items():
+            name = sidecar_name(uri, uri=True)
+            references[name] = max(references.get(name, 0), minimum)
+    else:
+        references = wavefront_references(primary, fmt, needed_materials)
+    main_url = urllib.parse.urlsplit(task["asset_url"])
+    for item in assets:
+        if isinstance(item, dict) and item.get("requires_sidecars") and isinstance(item.get("url"), str):
+            parsed = urllib.parse.urlsplit(item["url"])
+            if not references and (parsed.netloc, parsed.path) == (main_url.netloc, main_url.path):
+                raise AssetFormatError("task requires companion files but the model has no supported references")
+    staged = []
+    seen = set()
+    while references:
+        name, minimum = references.popitem()
+        if name in seen:
+            continue
+        if len(staged) >= MAX_FILES - 1:
+            raise AssetFormatError("too many companion files")
+        path = primary.parent / name
+        remaining = fetch_file(sidecar_url(task, name), path, timeout, remaining)
+        kind = file_format(name)
+        if path.stat().st_size < minimum:
+            raise AssetFormatError(f"companion file {name} is shorter than declared")
+        if kind == "mtl":
+            references.update(wavefront_references(path, "mtl", needed_materials))
+        elif kind != "bin" and not valid_texture(path, kind):
+            raise AssetFormatError(f"invalid texture file {name}")
+        staged.append(path)
+        seen.add(name)
+    if needed_materials:
+        raise AssetFormatError("missing OBJ material definitions in referenced MTL files")
+    if fmt == "gltf" and uris:
+        files = {uri: primary.parent / sidecar_name(uri, uri=True) for uri in uris}
+        if not valid_gltf_files(data, files):
+            raise AssetFormatError("invalid glTF buffer data")
+    return staged
+
+
+def publish_new(staged, destination):
+    try:
+        os.link(staged, destination)
+    except OSError as exc:
+        if exc.errno not in (errno.ENOTSUP, errno.ENOSYS, errno.EPERM, errno.EXDEV):
+            raise
+        # Reserve a new name exclusively on volumes without hard links.
+        with destination.open("xb") as reserved:
+            original = os.fstat(reserved.fileno())
+        try:
+            if not os.path.samestat(destination.lstat(), original):
+                raise FileExistsError("destination changed before download completed")
+            os.replace(staged, destination)
+        except OSError:
+            if destination.exists() and os.path.samestat(destination.lstat(), original):
+                destination.unlink(missing_ok=True)
+            raise
+
+
+def publish_files(primary, destination, companions, overwrite):
+    # Serialize only the final publication. A concurrent task must not reuse
+    # a file that another task can still roll back.
+    lock = destination.parent / ".model3d-publish.lock"
+    if companions:
+        try:
+            lock.mkdir()
+        except FileExistsError as exc:
+            raise OperationError("download directory is busy; retry in a separate directory") from exc
+    created = {}
+    try:
+        for staged in companions:
+            path = destination.parent / staged.name
+            try:
+                publish_new(staged, path)
+            except FileExistsError:
+                if path.is_symlink() or not path.is_file() or not filecmp.cmp(staged, path, shallow=False):
+                    raise OperationError(f"companion file {path.name} conflicts with an existing file; choose a new directory")
+            else:
+                created[path] = path.stat()
+        if overwrite:
+            os.replace(primary, destination)
+        else:
+            publish_new(primary, destination)
+    except BaseException:
+        # Keep the previous model and any pre-existing dependencies intact.
+        for path, original in created.items():
+            if path.exists() and os.path.samestat(path.lstat(), original):
+                path.unlink(missing_ok=True)
+        raise
+    finally:
+        if companions:
+            lock.rmdir()
+
+
+def download(task, output, timeout, *, overwrite, sidecars=None):
     if task.get("status") != "completed":
         raise OperationError("task must be completed before downloading", detail=task)
     if "riggable" in task or task.get("model") == RIG_CHECK:
@@ -637,45 +1292,24 @@ def download(task, output, timeout, *, overwrite):
     if destination.exists() and not overwrite:
         raise ValueError("output exists; choose another path or pass --overwrite")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=destination.parent, prefix="." + destination.name + ".", suffix=".part", delete=False) as target:
-            temporary = Path(target.name)
-            # Signed storage links authenticate themselves. API credentials stay on the API host.
-            with urllib.request.build_opener(AssetRedirect).open(url, timeout=timeout) as response:
-                if getattr(response, "status", 200) != 200 or response.headers.get("Content-Range"):
-                    raise OperationError("download did not return a complete response")
-                content_type = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
-                if content_type in ("text/html", "application/xhtml+xml", "application/xml", "text/xml"):
-                    raise AssetFormatError("asset download returned an HTML or XML document")
-                content_length = response.headers.get("Content-Length")
-                shutil.copyfileobj(response, target)
-        if content_length is not None:
-            try:
-                expected_bytes = int(content_length)
-            except ValueError as exc:
-                raise OperationError("download returned invalid Content-Length") from exc
-            if expected_bytes != temporary.stat().st_size:
-                raise OperationError("download was truncated; retry download for the same task")
-        if temporary.stat().st_size == 0:
-            raise OperationError("download returned an empty file")
-        require_obj = task.get("model") in ("hy-3d-format", "tripo-3d-format")
-        if not valid_asset(temporary, fmt, require_obj=require_obj):
-            raise AssetFormatError(f"downloaded file is not a valid {fmt.upper()} asset")
-        if overwrite:
-            os.replace(temporary, destination)
-        else:
-            os.link(temporary, destination)
-        return str(destination)
+        with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".model3d-") as directory:
+            primary = Path(directory) / "primary"
+            remaining = fetch_file(url, primary, timeout, MAX_DOWNLOAD)
+            require_obj = task.get("model") in ("hy-3d-format", "tripo-3d-format")
+            if fmt not in ("gltf", "obj") and not valid_asset(primary, fmt, require_obj=require_obj):
+                raise AssetFormatError(f"downloaded file is not a valid {fmt.upper()} asset")
+            companions = stage_sidecars(task, primary, fmt, timeout, remaining)
+            publish_files(primary, destination, companions, overwrite)
+            if sidecars is not None:
+                sidecars.extend(str(destination.parent / item.name) for item in companions)
+            return str(destination)
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
         raise OperationError("download failed; retry download for the same task") from exc
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def parser():
-    result = argparse.ArgumentParser(description=__doc__)
+    result = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     result.add_argument("--base-url", default="https://api.icodeeasy.ai")
     result.add_argument("--trust-custom-base-url", action="store_true")
     result.add_argument("--allow-insecure-localhost", action="store_true")
@@ -714,6 +1348,8 @@ def parser():
     commands.choices["run"].add_argument("--output")
     for command in (commands.choices["run"], downloading):
         command.add_argument("--overwrite", action="store_true")
+    for command in commands.choices.values():
+        command.allow_abbrev = False
     return result
 
 
@@ -747,7 +1383,7 @@ def task_recovery(task, stage, exc=None):
             return "read riggable from the completed check"
         if isinstance(exc, AssetFormatError):
             return "check the task's asset_format and file extension or contact support with this task ID"
-        return "retry download for this task"
+        return "retry download for this task in an empty directory without creating another task"
     return "poll this task and do not create another"
 
 
@@ -766,7 +1402,7 @@ def main(argv=None):
             if len(content) > 10 * 1024 * 1024:
                 raise ValueError("GLB upload exceeds 10 MiB")
             if not valid_glb(io.BytesIO(content), len(content)):
-                raise ValueError("expected a self-contained GLB v2 file with an intact JSON chunk")
+                raise ValueError("expected a self-contained GLB v2 file with a valid mesh and complete buffers")
             url = root + "/v1/3d/rigging/assets"
             if args.dry_run:
                 emit({"dry_run": True, "method": "POST", "url": url, "bytes": len(content)})
@@ -778,7 +1414,10 @@ def main(argv=None):
         if args.command in {"run", "download"} and args.output is not None:
             if args.command == "download":
                 check_output(args.output, OUTPUT_FORMATS)
-            if not args.overwrite and Path(args.output).expanduser().exists():
+            output = Path(args.output).expanduser()
+            if output.is_dir() or (output.parent.exists() and not output.parent.is_dir()):
+                raise ValueError("choose an output file under a valid directory")
+            if not args.overwrite and (output.exists() or output.is_symlink()):
                 raise ValueError("output exists; choose another path or pass --overwrite")
         if args.command in {"quote", "create", "run"}:
             payload, mode = load_request(args)
@@ -849,7 +1488,9 @@ def main(argv=None):
             result["idempotency_key"] = idempotency_key
         if args.command == "download" or (args.command == "run" and args.output and task.get("status") == "completed"):
             stage = "download"
-            result["output"] = download(task, args.output, args.timeout, overwrite=args.overwrite)
+            sidecars = []
+            result["output"] = download(task, args.output, args.timeout, overwrite=args.overwrite, sidecars=sidecars)
+            result["sidecars"] = sidecars
         if task["status"] in ("failed", "submission_unknown"):
             result["recovery_action"] = task_recovery(task, stage)
             emit(result)

@@ -22,7 +22,10 @@ MODELS = {
     "tripo-p1-icodeeasy": "tripo-p1",
     "tripo-p2-icodeeasy": "tripo-p2",
 }
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lAsAAAAASUVORK5CYII=")
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAIAAAACAAQAAAADrRVxmAAAAGUlEQVR4nGNgGAWjYBSMglEwCkbB"
+    "KKAvAAAIgAABVbZk+AAAAABJRU5ErkJggg=="
+)  # 128 × 128 (Hunyuan minimum)
 
 
 class InstalledSkillTests(unittest.TestCase):

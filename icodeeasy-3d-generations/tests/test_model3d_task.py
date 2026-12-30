@@ -26,13 +26,37 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "model3d_task.py"
 SPEC = importlib.util.spec_from_file_location("model3d_task", SCRIPT)
 cli = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(cli)
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lAsAAAAASUVORK5CYII=")
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQAAAAB0CZXLAAAAH0lEQVR4nO3BAQ0AAADCoPdPbQ43"
+    "oAAAAAAAAAAAvg0hAAAB8Wch7gAAAABJRU5ErkJggg=="
+)  # 256 × 256
 
 
-def make_glb(manifest=b'{"asset":{"version":"2.0"}}'):
+TRIANGLE = base64.b64decode("AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA")
+TRIANGLE_URI = "data:application/octet-stream;base64," + base64.b64encode(TRIANGLE).decode()
+
+
+def triangle_manifest(uri=None):
+    buffer = {"byteLength": len(TRIANGLE)}
+    if uri is not None:
+        buffer["uri"] = uri
+    return {
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+                       "min": [0, 0, 0], "max": [1, 1, 0]}],
+        "bufferViews": [{"buffer": 0, "byteLength": len(TRIANGLE)}], "buffers": [buffer],
+    }
+
+
+def make_glb(manifest=None):
+    binary = b""
+    if manifest is None:
+        manifest = json.dumps(triangle_manifest()).encode()
+        binary = len(TRIANGLE).to_bytes(4, "little") + b"BIN\0" + TRIANGLE
     part = manifest + b" " * (-len(manifest) % 4)
-    return (b"glTF\x02\0\0\0" + (20 + len(part)).to_bytes(4, "little")
-            + len(part).to_bytes(4, "little") + b"JSON" + part)
+    return (b"glTF\x02\0\0\0" + (20 + len(part) + len(binary)).to_bytes(4, "little")
+            + len(part).to_bytes(4, "little") + b"JSON" + part + binary)
 
 
 def make_fbx(version, *, empty=False):
@@ -324,6 +348,45 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("another input", result["error"]["message"])
 
+    def test_reference_image_dimensions_before_quote_or_submission(self):
+        tiny = base64.b64decode(
+            "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQ"
+            "kKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAA"
+            "AAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AJ//Z"
+        )  # 1 × 1 JPEG with metadata preceding the frame
+        path = self.root / "tiny.jpg"
+        path.write_bytes(tiny)
+        inline = "data:image/jpeg;base64," + base64.b64encode(tiny).decode()
+        with patch.object(cli, "request_json", side_effect=AssertionError("no network")):
+            for model in ("hy-3d-express", "hy-3d-3.0", "hy-3d-3.1", "tripo-h3.1", "tripo-h3.5"):
+                for fields, extra in (({"image_base64": inline}, []), ({}, ["--image-file", str(path)])):
+                    self.request.write_text(json.dumps({"model": model, **fields}))
+                    for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):
+                        with self.subTest(model=model, command=command, extra=extra):
+                            code, result, _ = invoke([*command, "--request", str(self.request), *extra])
+                            self.assertEqual(code, 1, result)
+                            self.assertIn("1×1", result["error"]["message"])
+                            self.assertIn("128" if model.startswith("hy-") else "256", result["error"]["message"])
+                cli.validate_image(PNG, model)
+            for model in ("tripo-p1", "tripo-p2"):
+                cli.validate_image(tiny, model)
+
+    def test_reference_dimensions_match_server_resize_and_pixel_limits(self):
+        for model, minimum, threshold in (("tripo-h3.5", 256, 10 << 20), ("hy-3d-3.1", 128, 8 << 20)):
+            with self.subTest(model=model):
+                cli.validate_image_dimensions(model, minimum, 5000, threshold)
+                with self.assertRaises(ValueError):
+                    cli.validate_image_dimensions(model, minimum - 1, 5000, threshold)
+                with self.assertRaises(ValueError):
+                    cli.validate_image_dimensions(model, 5001, 1024, threshold)
+                cli.validate_image_dimensions(model, 5001, 1024, threshold + 1)
+                with self.assertRaisesRegex(ValueError, "1536×92"):
+                    cli.validate_image_dimensions(model, 5001, 300, threshold + 1)
+        cli.validate_image_dimensions("tripo-p1", 8000, 5000, 100)
+        for model in ("tripo-p2", "tripo-h3.1", "hy-3d-express"):
+            with self.assertRaises(ValueError):
+                cli.validate_image_dimensions(model, 8001, 5000, 11 << 20)
+
     def test_preflight_rejects_ignored_options_and_invalid_generation_shapes(self):
         base = {"model": "tripo-p2", "prompt": "cup"}
         invalid = [
@@ -341,6 +404,9 @@ class Model3DTaskTests(unittest.TestCase):
         images = [
             {"image_views": {"front": url}}, {"image_url": 42}, {"image_url": "http://localhost/a"},
             {"image_url": "https://assets.example.test:443/cup.jpg"}, {"image_url": url + "#section"},
+            {"image_url": "https://bad host.example.test/cup.jpg"}, {"image_url": url + "%ge"},
+            {"image_url": "https://bad\thost.example.test/cup.jpg"},
+            {"image_views": {"front": url, "left": "https://assets.example.test/%ge"}},
             {"image_base64": base64.b64encode(PNG[:8]).decode()},
             {"image_views": {"front": url, "top": url}}, {"image_views": {"left": url, "back": url}},
             {"image_base64": "invalid"}, {"image_views": [url, url]},
@@ -354,16 +420,54 @@ class Model3DTaskTests(unittest.TestCase):
                         self.assertEqual(invoke([*args, "--request", str(self.request)])[0], 1)
 
     def test_legacy_blank_optional_input_fields_remain_usable(self):
-        url = "https://assets.example.test/cup.jpg"
+        url = "https://assets.example.test/blue%20cup.jpg?signature=abc%2Bdef%3D"
         for fields, expected in [
             ({"prompt": " ", "image_url": url}, {"image_url": url}),
-            ({"prompt": "cup", "image_url": "", "image_views": None, "options": None}, {"prompt": "cup"}),
-            ({"image_url": url, "image_base64": None, "texture": None}, {"image_url": url}),
+            ({"prompt": "cup", "image_url": ""}, {"prompt": "cup"}),
         ]:
             self.request.write_text(json.dumps({"model": "tripo-p2", **fields}))
             code, result, _ = invoke(["create", "--request", str(self.request), "--dry-run"])
             self.assertEqual(code, 0, result)
             self.assertEqual(result["payload"], {"model": "tripo-p2", **expected})
+
+    def test_reject_null_and_duplicate_fields_before_quote_or_payment(self):
+        with patch.object(cli, "request_json", side_effect=AssertionError):
+            for field in ("texture", "image_base64", "image_views", "options"):
+                self.request.write_text(json.dumps({"model": "tripo-h3.1", "prompt": "cup", field: None}))
+                for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):
+                    self.assertEqual(invoke([*command, "--request", str(self.request)])[0], 1)
+            for request in (
+                '{"model":"tripo-h3.1","prompt":"cup","options":{"face_limit":null}}',
+                '{"model":"tripo-h3.1","prompt":"cup","texture":false,"texture":true}',
+                '{"operation":"hy-3d-uv","source_task_id":"3d_a","source_task_id":"3d_b"}',
+            ):
+                self.request.write_text(request)
+                self.assertEqual(invoke(["create", "--request", str(self.request), "--confirm-paid"])[0], 1)
+
+    def test_empty_generation_options_are_omitted_in_quote_and_creation(self):
+        for model in cli.MODEL_OPTIONS:
+            self.request.write_text(json.dumps({"model": model, "prompt": "cup", "options": {}}))
+            with patch.object(cli, "request_json", return_value={"price_rmb": 3}) as quote:
+                self.assertEqual(invoke(["quote", "--request", str(self.request)])[0], 0)
+                self.assertNotIn("options", quote.call_args.kwargs["payload"])
+            code, result, _ = invoke(["run", "--request", str(self.request), "--dry-run"])
+            self.assertEqual(code, 0, result)
+            self.assertNotIn("options", result["payload"])
+
+    def test_eight_views_obey_generation_payload_limit_before_payment(self):
+        views = ("front", "back", "left", "right", "top", "bottom", "left_front", "right_front")
+        payload = {"model": "hy-3d-3.1", "image_views": {
+            view: "https://example.com/?".ljust(8192, "x") for view in views}}
+        over = len(json.dumps(payload).encode()) - (64 << 10)
+        for delta in (0, 1):
+            payload["image_views"]["front"] = "https://example.com/?".ljust(8192 - over + delta, "x")
+            self.request.write_text(json.dumps(payload))
+            with patch.object(cli, "request_json", return_value={"id": "3d_view", "status": "processing"}) as send:
+                code, result, _ = invoke(["create", "--request", str(self.request), "--confirm-paid"])
+                self.assertEqual(code, delta, result)
+                self.assertEqual(send.call_count, 1 - delta)
+                if not delta:
+                    self.assertEqual(send.call_args.kwargs["payload"], payload)
 
     def test_output_extension_checked_before_submission_including_quad_and_conversion(self):
         source = {"source_task_id": "3d_completed"}
@@ -639,8 +743,9 @@ class Model3DTaskTests(unittest.TestCase):
         for fmt, body in [
             ("glb", make_glb()), ("fbx", b"; FBX 7.5.0 project file\nFBXHeaderExtension: {\n FBXVersion: 7500\n}\n"),
             ("fbx", make_fbx(7400)), ("fbx", make_fbx(7500)),
+            ("fbx", make_fbx(7500)[:-16] + bytes(16) + make_fbx(7500)[-16:]),
             ("mp4", b"\0\0\0\x10ftypisom0000\0\0\0\x0cmoovdata\0\0\0\x0cmdatdata"),
-            ("gltf", b'{"asset":{"version":"2.0"}}'), ("obj", obj), ("zip", archive({"mesh/cup.OBJ": obj})),
+            ("gltf", json.dumps(triangle_manifest(TRIANGLE_URI)).encode()), ("obj", obj), ("zip", archive({"mesh/cup.OBJ": obj})),
             ("3mf", archive({"[Content_Types].xml": b"xml", "_rels/.rels": b"xml", "3D/cup.MODEL": b"xml"})),
             ("usdz", archive({"cup.usda": b"#usda 1.0\n"})),
         ]:

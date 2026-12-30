@@ -255,6 +255,8 @@ export ICODEEASY_API_KEY="<your-api-key>"
 
 3D 付费任务可在 `create` 或 `run` 时用 `--max-price-rmb` 设置用户批准的正数报价上限。遇到 HTTP `409 price_changed`，重新查价并获得授权。每次创建前保存唯一的幂等键。提交结果不确定且未收到任务 ID 时，先用 `lookup --idempotency-key "$task_key"` 只读查询原键。若返回 `404`，稍后再查或联系支持，勿重发。
 
+3D 命令须完整拼写参数。`run --output PATH` 和 `download TASK_ID --output PATH` 会同时保存 glTF 或 OBJ 引用的数据、材质和贴图。每个任务请使用独立目录，交付时一并保留 `output` 和 `sidecars` 中的文件。缺件或重名冲突时，按[下载说明](icodeeasy-3d-generations/references/operations.md)恢复原任务。
+
 等待或下载中断时，保存任务 ID 并查询、下载同一任务。成功的视频也可以从 API Key 所属账号的[日志明细](https://icodeeasy.ai/dashboard/logs/)找回。
 
 ### 音乐生成与语音合成

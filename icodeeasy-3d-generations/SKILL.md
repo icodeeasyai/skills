@@ -13,7 +13,9 @@ description: Use for iCodeEasy 3D model discovery, quotes, task recovery, Tripo 
 
 先运行 `models`，从响应的 `data` 查询当前模型与输入模式。JSON 生成请求包含 `model`。除下方的草图模式外，从 `prompt`、`image_url`、`image_base64`、`image_views` 中选择一种输入。文字最多 1024 个 Unicode 字符，图片 URL 使用公开可访问的 HTTPS 地址。
 
-先创建 `./out/models/`，把请求保存到其中的 JSON 文件。`--request -` 也可从标准输入读取。`--image-file` 会读取本地 PNG/JPEG，使用它时省略 JSON 中的图片字段。除草图模式外也省略 `prompt`。Base64 解码后的图片最多 60 MiB。完整图片和模型限制见对应官方文档。
+先创建 `./out/models/`，把请求保存到其中的 JSON 文件。`--request -` 也可从标准输入读取。`--image-file` 会读取本地 PNG/JPEG，使用它时省略 JSON 中的图片字段。除草图模式外也省略 `prompt`。未设置的字段请省略。重复字段和显式 `null` 会被拒绝，空的生成 `options: {}` 按省略处理。每条图片 URL 最多 8192 字节。不含 `image_base64` 的生成请求整体最多 64 KiB，含多视图的 JSON 字段名和标点。
+
+本地或 Base64 图片解码后最多 60 MiB、4000 万像素。混元要求宽高各为 128–5000 像素，Tripo H3.1/H3.5 为 256–5000 像素。超过混元 8 MiB 或 Tripo 10 MiB 时，按服务端将长边缩至最多 1536 像素后的尺寸预检。Tripo P1/P2 不套用 H 系列的边长限制。脚本只检查本地和内嵌图片的文件结构与尺寸，无法预检远端图片内容。
 
 [混元 3D 3.0](../hunyuan-3d-3-0-icodeeasy/SKILL.md) 的 `options.generate_type` 为 `Sketch` 时，需要一张草图，任选 `image_url`、`image_base64` 或 `--image-file`。可以保留文字提示词 `prompt`，报价模式为 `image`。使用本地草图时，报价、预检和生成都传入相同的 `--image-file`。
 
@@ -33,7 +35,7 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
 
 ## 付费创建
 
-先取得用户对本次请求和报价的授权。付费的 `create` 和 `run` 都需要 `--confirm-paid`，可用 `--max-price-rmb` 将用户批准的正数报价上限（人民币元）作为 `X-Max-Price-RMB` 请求头发送。金额用十进制数字表示，如 `1.50`。此上限约束新任务创建时的报价。最终费用以任务返回的 `cost_rmb` 为准。
+先取得用户对本次请求和报价的授权。付费的 `create` 和 `run` 都需要 `--confirm-paid`，可用 `--max-price-rmb` 将用户批准的正数报价上限（人民币元）作为 `X-Max-Price-RMB` 请求头发送。金额用十进制数字表示，如 `1.50`，脚本原样发送该金额。请完整拼写所有参数，缩写如 `--confirm-p` 无效。此上限约束新任务创建时的报价。最终费用以任务返回的 `cost_rmb` 为准。
 
 每次新建任务只生成一次幂等键，连同请求文件、原图一起保留。键使用 1–128 个可打印 ASCII 字符，首尾不加空格，建议用 UUID。只在省略 `--idempotency-key` 时，`create` 和 `run` 才会自动生成并在提交前输出键。显式传入空串或全空格会被拒绝。
 
@@ -78,7 +80,7 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py poll 
 | 状态 | 下一步 |
 | --- | --- |
 | `queued`、`processing` | 继续轮询原任务。 |
-| `completed` | 有 `asset_url` 时下载主文件。免费绑骨检查只读取 `riggable` 等结果。 |
+| `completed` | 有 `asset_url` 时下载主文件及所引用的配套文件。免费绑骨检查只读取 `riggable` 等结果。 |
 | `failed` | 任务失败。保留错误和任务信息，查明原因后再决定是否新建任务。 |
 | `submission_unknown` | 提交、结算或文件交付待核对。保留任务 ID、原键和 `error.code`，联系支持，核对前不要新建任务。 |
 
@@ -93,7 +95,9 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py downl
   --output ./out/models/model.glb
 ```
 
-脚本会核对格式、文件扩展名和常见格式的文件头，拒绝疑似 HTML 的内容。格式有误时核对任务结果和保存路径，避免把错误页或 ZIP 当成模型。下载中断或签名链接过期时，重跑原任务的 `download` 获取新链接。手动访问 `asset_url` 或 `preview_url` 时不要发送账户认证。文件已存在时选择新路径，用户授权覆盖时才添加 `--overwrite`。
+请为每个任务使用独立目录。`run --output PATH` 和 `download TASK_ID --output PATH` 会把主文件保存为 `PATH`，并将分文件 glTF 或 OBJ 引用的数据、材质和贴图按原名放在同一目录。成功时，`output` 是主文件绝对路径，`sidecars` 列出配套文件的绝对路径。移动或交付时请一并保留这些文件，不要单独改名。缺件、重名冲突或校验失败时，脚本不会写入主文件。
+
+脚本会核对格式、文件扩展名和常见格式的文件头，拒绝疑似 HTML 的内容。格式有误时核对任务结果和保存路径，避免把错误页或 ZIP 当成模型。下载中断或签名链接过期时，重跑原任务的 `download` 获取新链接。手动访问 `asset_url` 或 `preview_url` 时不要发送账户认证。文件已存在时选择新路径，用户授权覆盖主文件时才添加 `--overwrite`。同名配套文件仅在内容相同时复用，遇到冲突请改用空目录重新下载原任务。
 
 交付时提供下载文件的本地绝对路径、实际型号和已返回的最终费用。仅在实际打开或渲染检查后描述模型的外观、拓扑或游戏可用性。
 

@@ -33,7 +33,7 @@ class DeliveryTests(unittest.TestCase):
         def open_asset(url, timeout):
             self.assertIsInstance(url, str)  # No account credentials on signed asset requests.
             self.assertTrue(url.startswith(self.url))
-            name = urllib.parse.urlsplit(url).path.split('/')[-1]
+            name = urllib.parse.unquote(urllib.parse.urlsplit(url).path).split('/')[-1]
             self.calls.append(name)
             data = files[name]
             if isinstance(data, Exception):
@@ -103,6 +103,73 @@ class DeliveryTests(unittest.TestCase):
     def split_assets(self, *names):
         return [dict(url=self.url + name + '?v=task', format=Path(name).suffix[1:],
                      partial=Path(name).suffix in ('.glb', '.obj', '.gltf')) for name in names]
+
+    def test_encoded_object_keys_download_the_complete_part_set_and_referenced_files(self):
+        self.url = 'https://assets.example.test/generated-x%2Fmodel3d%2F3d_model%2Ffiles%2F'
+        obj = b'mtllib paint.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'
+        files = {'head.obj': obj, 'body.obj': b'# body\n' + obj,
+                 'paint.mtl': b'newmtl clay\nmap_Kd paint.png\n', 'paint.png': PNG}
+        for run in (True, False):
+            self.calls.clear()
+            code, result = self.deliver('body.obj', files, assets=self.split_assets(*files),
+                                        operation='hy-3d-component', run=run, overwrite=not run)
+            self.assertEqual(code, 0, result)
+            self.assertCountEqual(self.calls, list(files))
+            self.assertCountEqual(result['sidecars'], [str(self.root / n) for n in files if n != 'body.obj'])
+            self.assertEqual(Path(result['output']).read_bytes(), files['body.obj'])
+
+    def test_encoded_object_keys_resolve_only_exact_task_siblings(self):
+        self.url = 'https://assets.example.test/generated-x%2fmodel3d%2f3d_model%2f' + 'ab' * 16 + '%2ffiles%2f'
+        files = {'mesh.gltf': json.dumps(triangle_manifest('mesh.bin')).encode(), 'mesh.bin': TRIANGLE}
+        item = dict(url=self.url + 'mesh.bin?rev=1', format='bin')
+        for url in (self.url.replace('3d_model', '3d_other') + 'mesh.bin',
+                    self.url.replace('ab' * 16, '00' * 16) + 'mesh.bin',
+                    self.url.replace('ab' * 16 + '%2f', '') + 'mesh.bin',
+                    self.url.replace('generated-x', 'generated-y') + 'mesh.bin',
+                    self.url.replace('assets.', 'secondary.') + 'mesh.bin',
+                    self.url + 'sub%2fmesh.bin', self.url + 'MESH.bin', self.url + 'mesh%252Ebin',
+                    self.url.replace('%2f', '/') + 'mesh.bin'):
+            with self.subTest(url=url):
+                self.assertEqual(self.deliver('mesh.gltf', files, assets=[dict(item, url=url)])[0], 1)
+        self.assertEqual(self.deliver('mesh.gltf', files, assets=[item, dict(item, url=self.url + 'mesh.bin?rev=2')])[0], 1)
+        self.assertEqual(set(self.calls), {'mesh.gltf'})
+        self.assertFalse((self.root / 'model.gltf').exists())
+        code, result = self.deliver('mesh.gltf', files, assets=[item])
+        self.assertEqual(code, 0, result)
+        self.assertEqual((self.root / 'mesh.bin').read_bytes(), TRIANGLE)
+
+    def test_arbitrary_encoded_paths_do_not_authorize_model_dependencies(self):
+        files = {'mesh.gltf': json.dumps(triangle_manifest('mesh.bin')).encode(), 'mesh.bin': TRIANGLE}
+        for encoded in ('unrelated%2ffiles%2f', 'generated%2fmodel3d%2f3d_model%2ffiles%2fother%2f',
+                        'generated%2fmodel3d%2f3d_model%2ffiles%2f..%2f', 'dir/files%2f'):
+            self.url = 'https://assets.example.test/' + encoded
+            self.assertEqual(self.deliver('mesh.gltf', files)[0], 1)
+        self.assertEqual(set(self.calls), {'mesh.gltf'})
+
+    def test_legacy_hunyuan_component_saves_all_eight_unmarked_glbs(self):
+        files = {f'part-{i}.glb': make_glb() for i in range(8)}
+        for separator in ('%2F', '/'):
+            self.url = 'https://assets.example.test/' + separator.join(('generated-x', 'model3d', '3d_model', 'files', ''))
+            self.calls.clear()
+            code, result = self.deliver('part-3.glb', files, operation='hy-3d-component', overwrite=True)
+            self.assertEqual(code, 0, result)
+            self.assertCountEqual(self.calls, list(files))
+            self.assertCountEqual(result['sidecars'], [str(self.root / n) for n in files if n != 'part-3.glb'])
+            for path in [result['output'], *result['sidecars']]:
+                self.assertEqual(Path(path).read_bytes(), make_glb())
+
+    def test_legacy_component_fallback_excludes_other_operations_formats_and_explicit_flags(self):
+        files = {'main.glb': make_glb(), 'other.glb': make_glb()}
+        assets = [dict(url=self.url + name, format='glb') for name in files]
+        for operation, extra in [('hy-3d-component', [dict(url=self.url + 'preview.png', format='png')]),
+                                 ('hy-3d-component', [dict(url=self.url + 'a.glb', format='glb', partial=False)]),
+                                 ('hy-3d-component', [dict(url=self.url + 'a.glb', format='glb', auxiliary=True)]),
+                                 ('hy-3d-uv', []), ('hy-3d-texture', [dict(format='obj', url='')])]:
+            self.calls.clear()
+            code, result = self.deliver('main.glb', files, operation=operation, assets=assets + extra, overwrite=True)
+            self.assertEqual(code, 0, result)
+            self.assertEqual(self.calls, ['main.glb'])
+            self.assertEqual(result['sidecars'], [])
 
     def test_partial_primary_saves_sibling_models_and_shared_material_once(self):
         obj = b'mtllib paint.mtl\nusemtl clay\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'

@@ -1102,17 +1102,30 @@ def wavefront_references(path, fmt, needed):
     return references
 
 
+def asset_location(url):
+    """Compare sibling names without changing the signed download URL."""
+    parsed = urllib.parse.urlsplit(url)
+    directory, _, filename = parsed.path.rpartition("/")
+    filename = urllib.parse.unquote(filename)
+    if "/" in filename:
+        # Storage can sign a whole 3D object key as one URL segment. Only
+        # recognize the archive layout, including the optional attempt ID.
+        if directory or not re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}/model3d/3d_[A-Za-z0-9_-]{1,157}/"
+                r"(?:[0-9a-f]{32}/)?files/[A-Za-z0-9][A-Za-z0-9._-]{0,127}", filename):
+            return None, ""
+        directory, _, filename = filename.rpartition("/")
+    return (parsed.scheme, parsed.netloc.lower(), directory), filename
+
+
 def sidecar_url(task, name):
-    primary = urllib.parse.urlsplit(task["asset_url"])
+    primary, _ = asset_location(task["asset_url"])
     matches = []
     for item in task.get("assets") or []:
         if not isinstance(item, dict) or not isinstance(item.get("url"), str):
             continue
-        parsed = urllib.parse.urlsplit(item["url"])
-        directory, _, filename = parsed.path.rpartition("/")
-        actual = urllib.parse.unquote(filename)
-        if (parsed.netloc.lower() == primary.netloc.lower()
-                and directory == primary.path.rpartition("/")[0] and actual.lower() == name.lower()):
+        directory, actual = asset_location(item["url"])
+        if directory is not None and directory == primary and actual.lower() == name.lower():
             matches.append((item, actual))
     if len(matches) != 1:
         raise AssetFormatError(f"missing or ambiguous companion file {name} in task assets")
@@ -1223,16 +1236,19 @@ def sibling_parts(task, fmt, destination):
     assets = task.get("assets", [])
     if not isinstance(assets, list) or len(assets) > MAX_FILES:
         raise AssetFormatError("invalid task asset list")
+    # Before per-file labels, Hunyuan split tasks returned a flat list of
+    # GLB parts. Never infer a split for mixed formats or explicitly tagged files.
+    if (task.get("model") == "hy-3d-component" and fmt == "glb" and len(assets) > 1
+            and all(isinstance(item, dict) and "partial" not in item and "auxiliary" not in item
+                    and isinstance(item.get("format"), str) and normalized_format(item["format"]) == "glb"
+                    for item in assets)):
+        assets = [dict(item, partial=True) for item in assets]
     if not any(isinstance(item, dict) and item.get("partial") for item in assets):
         return []
-    main = urllib.parse.urlsplit(task["asset_url"])
-    matches = []
-    for item in assets:
-        if isinstance(item, dict) and isinstance(item.get("url"), str):
-            parsed = urllib.parse.urlsplit(item["url"])
-            if (parsed.netloc.lower(), parsed.path) == (main.netloc.lower(), main.path):
-                matches.append(item)
-    if len(matches) != 1:
+    main = asset_location(task["asset_url"])
+    matches = [item for item in assets if isinstance(item, dict) and isinstance(item.get("url"), str)
+               and asset_location(item["url"]) == main]
+    if main[0] is None or len(matches) != 1:
         raise AssetFormatError("missing or ambiguous primary model in task assets")
     primary = matches[0]
     if not primary.get("partial"):
@@ -1249,7 +1265,7 @@ def sibling_parts(task, fmt, destination):
             raise AssetFormatError("incomplete component metadata in task assets")
         if normalized_format(item["format"]) != fmt:
             continue
-        name = sidecar_name(urllib.parse.urlsplit(item["url"]).path.rsplit("/", 1)[-1], uri=True)
+        name = sidecar_name(asset_location(item["url"])[1])
         url = sidecar_url(task, name)
         if url != item["url"]:
             raise AssetFormatError(f"component {name} must be in the primary model directory")
@@ -1282,11 +1298,10 @@ def stage_model(task, primary, fmt, timeout, remaining, staged):
             references[name] = max(references.get(name, 0), minimum)
     else:
         references = wavefront_references(primary, fmt, needed_materials)
-    main_url = urllib.parse.urlsplit(task["asset_url"])
+    main_url = asset_location(task["asset_url"])
     for item in task.get("assets", []):
         if isinstance(item, dict) and item.get("requires_sidecars") and isinstance(item.get("url"), str):
-            parsed = urllib.parse.urlsplit(item["url"])
-            if not references and (parsed.netloc, parsed.path) == (main_url.netloc, main_url.path):
+            if not references and asset_location(item["url"]) == main_url:
                 raise AssetFormatError("task requires companion files but the model has no supported references")
     seen = set()
     while references:

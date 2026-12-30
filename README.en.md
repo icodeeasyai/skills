@@ -253,7 +253,9 @@ export ICODEEASY_API_KEY="<your-api-key>"
 
 Try `$hunyuan-3d-3-1-icodeeasy create a low-poly ceramic cup as a GLB` or `$seedance-2-5-flash-icodeeasy create a six-second video of morning mist on a lake`. Creating a task incurs charges. Use `--confirm-paid` after the user authorizes the call. Use `--dry-run` to inspect a request or `quote` to check the current price of a 3D request.
 
-For paid 3D tasks, use `--max-price-rmb` with `create` or `run` to cap the creation quote at the positive RMB amount the user approved. If you receive HTTP `409 price_changed`, get a fresh quote and ask for approval again. Save a unique idempotency key before each submission. If the outcome is uncertain and you have no task ID, run the read-only `lookup --idempotency-key "$task_key"` with the original key. On `404`, check again later or contact support. Do not resubmit.
+For each paid 3D purchase, save a unique idempotency key and set `max_price_rmb` to the positive RMB amount the user approved. Pass `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"` to `create` or `run`. If the price changes, confirm the original purchase was never accepted before requesting a new quote and approval.
+
+If a submission is interrupted before you receive a task ID, check the original key with `lookup --idempotency-key "$task_key"`. The first submission can still succeed after a `404` lookup or a `409 price_changed` on retry. Keep checking the original key. If the CLI reports HTTP `503` with `task.status` set to `completed`, the task has already been billed. Wait at least five seconds and query the same task for fresh links.
 
 Spell out 3D command flags in full. Both `run --output PATH` and `download TASK_ID --output PATH` save the data, materials and textures referenced by a glTF or OBJ model. Use a separate directory per task and keep the files listed in `output` and `sidecars` together. If a file is missing or a name conflicts, [recover the existing download](icodeeasy-3d-generations/references/operations.md).
 

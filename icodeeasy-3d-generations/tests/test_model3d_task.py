@@ -815,6 +815,108 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(result["task_id"], "3d_same_task")
         self.assertTrue(all(r[0] == "GET" for r in requests))
 
+    def test_poll_budget_caps_each_request_and_stops_before_extra_get(self):
+        now = [0.0]
+        timeouts = []
+
+        def response(url, key, timeout):
+            timeouts.append(timeout)
+            now[0] += 0.25
+            return {"id": "3d_one", "status": "processing"}
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with patch.object(cli.time, "monotonic", side_effect=lambda: now[0]), patch.object(
+            cli.time, "sleep", side_effect=sleep
+        ), patch.object(cli, "request_json", side_effect=response):
+            code, result, _ = invoke(["--timeout", "1", "poll", "3d_one", "--wait", "--max-wait", "1.5", "--interval", "0.75"])
+        self.assertEqual(code, 1)
+        self.assertEqual(timeouts, [1, 0.5])
+        self.assertEqual(now[0], 1.5)
+        self.assertEqual(result["task_id"], "3d_one")
+        self.assertIn("poll", result["recovery_action"])
+
+    def test_poll_budget_expires_while_read_is_still_blocked(self):
+        release, finished = threading.Event(), threading.Event()
+
+        def slow_response(*args):
+            release.wait(2)
+            finished.set()
+            return {"id": "3d_one", "status": "completed"}
+
+        try:
+            with patch.object(cli, "request_json", side_effect=slow_response) as send:
+                code, result, _ = invoke(["poll", "3d_one", "--wait", "--max-wait", "0.1"])
+                self.assertEqual((code, send.call_count), (1, 1))
+                self.assertEqual(result["task_id"], "3d_one")
+                self.assertIn("timed out", result["error"]["message"])
+                self.assertFalse(finished.is_set())
+        finally:
+            release.set()
+        self.assertTrue(finished.wait(1))
+
+    def test_interrupt_preserves_submission_key_and_known_task(self):
+        for command in ("create", "run"):
+            with self.subTest(command=command), patch.object(cli, "request_json", side_effect=KeyboardInterrupt) as send:
+                code, result, progress = invoke([command, "--request", str(self.request), "--confirm-paid"])
+            self.assertEqual(code, 130)
+            self.assertEqual(send.call_count, 1)
+            self.assertEqual(result["idempotency_key"], send.call_args.kwargs["idempotency_key"])
+            self.assertEqual(result["idempotency_key"], json.loads(progress)["idempotency_key"])
+            self.assertIn("lookup", result["recovery_action"])
+        task = {"id": "3d_one", "status": "processing"}
+        with patch.object(cli, "request_json", side_effect=[task, KeyboardInterrupt]) as send:
+            code, result, _ = invoke(["run", "--request", str(self.request), "--confirm-paid", "--idempotency-key", "original"])
+        self.assertEqual((code, send.call_count), (130, 2))
+        self.assertEqual(result["task_id"], task["id"])
+        self.assertEqual(result["idempotency_key"], "original")
+        self.assertIn("poll", result["recovery_action"])
+
+    def test_unavailable_signed_link_preserves_settlement_and_never_resubmits(self):
+        task = {"id": "3d_one", "model": "tripo-p1", "status": "completed", "cost_rmb": 3, "asset_format": "glb"}
+        for command in (["create", "--request", str(self.request), "--confirm-paid", "--idempotency-key", "original"],
+                        ["lookup", "--idempotency-key", "original"], ["poll", "3d_one", "--wait"],
+                        ["download", "3d_one", "--output", str(self.root / "one.glb")]):
+            name = "submission_unknown" if command[0] == "create" else "download_unavailable"
+            body = json.dumps({**task, "error": {"code": name}}).encode()
+            failure = urllib.error.HTTPError("https://example.test", 503, "", {"Retry-After": "7"}, io.BytesIO(body))
+            with self.subTest(command=command[0]), patch.object(cli.urllib.request, "build_opener") as opener:
+                opener.return_value.open.side_effect = failure
+                code, result, _ = invoke(command)
+            self.assertEqual((code, opener.return_value.open.call_count), (1, 1))
+            self.assertEqual(result["task_id"], task["id"])
+            self.assertEqual(result["task"]["status"], "completed")
+            self.assertEqual(result["task"]["cost_rmb"], 3)
+            self.assertEqual(result["error"]["detail"]["error"]["code"], name)
+            self.assertEqual(result["error"]["retry_after"], 7)
+            self.assertIn("7 seconds", result["recovery_action"])
+            self.assertIn("do not submit", result["recovery_action"])
+            if "--idempotency-key" in command:
+                self.assertEqual(result["idempotency_key"], "original")
+        self.assertFalse((self.root / "one.glb").exists())
+
+    def test_link_failure_does_not_replace_the_requested_task_with_another(self):
+        detail = {"id": "3d_other", "status": "completed", "cost_rmb": 3, "error": {"code": "download_unavailable"}}
+        with patch.object(cli, "request_json", side_effect=cli.OperationError("failed", status=503, detail=detail)):
+            code, result, _ = invoke(["poll", "3d_one", "--wait"])
+        self.assertEqual(code, 1)
+        self.assertEqual(result["task_id"], "3d_one")
+        self.assertNotIn("task", result)
+        self.assertIn("poll", result["recovery_action"])
+
+    def test_ambiguous_json_receipt_requires_lookup_without_following_an_id(self):
+        for body in (b'{"id":"a","id":"b","status":"completed"}',
+                     b'{"id":"a","status":"failed","status":"completed"}',
+                     b'{"id":"a","status":"completed","error":{"code":"submission_unknown"}}'):
+            with self.subTest(body=body), patch.object(cli.urllib.request, "build_opener") as opener:
+                opener.return_value.open.return_value = io.BytesIO(body)
+                code, result, _ = invoke(["run", "--request", str(self.request), "--confirm-paid", "--idempotency-key", "original"])
+            self.assertEqual((code, opener.return_value.open.call_count), (1, 1))
+            self.assertEqual(result["idempotency_key"], "original")
+            self.assertNotIn("task_id", result)
+            self.assertIn("lookup", result["recovery_action"])
+
     def test_api_redirect_does_not_forward_credentials(self):
         class RedirectHandler(BaseHTTPRequestHandler):
             def log_message(self, *args):

@@ -10,7 +10,7 @@ import unittest
 import urllib.parse
 from unittest.mock import patch
 
-from test_model3d_task import PNG, TRIANGLE, TRIANGLE_URI, cli, invoke, make_glb, triangle_manifest
+from test_model3d_task import PNG, TRIANGLE, TRIANGLE_URI, archive, cli, invoke, make_glb, triangle_manifest
 
 
 class DeliveryTests(unittest.TestCase):
@@ -23,9 +23,9 @@ class DeliveryTests(unittest.TestCase):
         self.url = 'https://assets.example.test/files/'
         self.calls = []
 
-    def deliver(self, main, files, *, run=False, overwrite=False, assets=None):
+    def deliver(self, main, files, *, run=False, overwrite=False, assets=None, operation='tripo-3d-format'):
         output = self.root / ('model' + Path(main).suffix)
-        task = dict(id="3d_model", status="completed", asset_url=self.url + main + "?v=new",
+        task = dict(id="3d_model", model=operation, status="completed", asset_url=self.url + main + "?v=new",
                     asset_format=Path(main).suffix[1:], assets=assets if assets is not None else [
                         dict(url=self.url + name + "?v=task", format=Path(name).suffix[1:]) for name in files
                     ])
@@ -44,8 +44,11 @@ class DeliveryTests(unittest.TestCase):
 
         args = ['download', task['id']]
         if run:
-            self.request.write_text(json.dumps(dict(operation='tripo-3d-format', source_task_id='3d_input',
-                                                    options=dict(format=task['asset_format']))))
+            payload = dict(operation=operation, source_task_id='3d_input')
+            if operation == 'tripo-3d-format':
+                fmt = 'obj' if task['asset_format'] == 'zip' else task['asset_format']
+                payload['options'] = dict(format=fmt)
+            self.request.write_text(json.dumps(payload))
             args = ['run', '--request', str(self.request), '--confirm-paid']
         responses = [{'id': task['id'], 'status': 'queued'}, task] if run else [task]
         with patch.object(cli, 'request_json', side_effect=responses) as api, patch.object(cli.urllib.request, 'build_opener') as op:
@@ -57,6 +60,143 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(result.get('task_id'), task['id'])
             self.assertEqual(result['error']['stage'], 'download')
         return code, result
+
+    def test_zip_ignores_finder_metadata_but_requires_an_actual_obj(self):
+        metadata = {'__MACOSX/mesh/._cup.obj': b'\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X'}
+        mesh = b'v 0 0 0\nv 0 1 0\nv 1 0 0\nf 1 2 3\n'
+        valid = archive({**metadata, 'mesh/cup.OBJ': mesh})
+        for run in (True, False):
+            code, result = self.deliver('cup.zip', {'cup.zip': valid}, run=run, overwrite=not run)
+            self.assertEqual(code, 0, result)
+            self.assertEqual(Path(result['output']).read_bytes(), valid)
+        for invalid in ({'__MACOSX/._cup.obj': mesh}, {**metadata, 'mesh/cup.obj': b'<html>bad</html>'}):
+            code, result = self.deliver('cup.zip', {'cup.zip': archive(invalid)}, run=True, overwrite=True)
+            self.assertEqual(code, 1, result)
+            self.assertEqual((self.root / 'model.zip').read_bytes(), valid)
+
+    def test_stl_accepts_unnamed_solids_and_whitespace_between_tokens(self):
+        for header in (b'solid\nfacet normal ', b'solid cup\n facet  normal ',
+                       b'  \r\nSOLID\tcup\r\n  FACET\n\tNORMAL\t'):
+            data = (header + b'0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\n'
+                    b'endloop\nendfacet\nendsolid\n')
+            for run in (True, False):
+                with self.subTest(header=header, run=run):
+                    code, result = self.deliver('cup.stl', {'cup.stl': data}, run=run, overwrite=True)
+                    self.assertEqual(code, 0, result)
+                    self.assertEqual(Path(result['output']).read_bytes(), data)
+        for invalid in (b'solidified\nfacet normal 0 0 1\n', b'solid\nfacet normals 0 0 1\n'):
+            code, result = self.deliver('cup.stl', {'cup.stl': invalid}, overwrite=True)
+            self.assertEqual(code, 1, result)
+
+    def test_primary_url_wins_over_manifest_order_and_unrelated_models(self):
+        files = {'alt.gltf': json.dumps(triangle_manifest('other.bin')).encode(), 'other.bin': TRIANGLE,
+                 'mesh.gltf': json.dumps(triangle_manifest('mesh.bin')).encode(), 'mesh.bin': TRIANGLE}
+        assets = [dict(url=self.url + name + '?v=task', format=Path(name).suffix[1:],
+                       requires_sidecars=name.endswith('.gltf')) for name in files]
+        assets[0]['partial'] = True
+        code, result = self.deliver('mesh.gltf', files, assets=assets)
+        self.assertEqual(code, 0, result)
+        self.assertEqual(self.calls, ['mesh.gltf', 'mesh.bin'])
+        self.assertEqual(result['sidecars'], [str(self.root / 'mesh.bin')])
+        self.assertEqual(Path(result['output']).read_bytes(), files['mesh.gltf'])
+
+    def split_assets(self, *names):
+        return [dict(url=self.url + name + '?v=task', format=Path(name).suffix[1:],
+                     partial=Path(name).suffix in ('.glb', '.obj', '.gltf')) for name in names]
+
+    def test_partial_primary_saves_sibling_models_and_shared_material_once(self):
+        obj = b'mtllib paint.mtl\nusemtl clay\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'
+        files = {'body.obj': b'# body\n' + obj, 'head.obj': b'# head\n' + obj,
+                 'paint.mtl': b'newmtl clay\nmap_Kd paint.png\n', 'paint.png': PNG}
+        assets = self.split_assets(*files, 'extra.obj', 'alternate.glb')
+        assets[-2]['auxiliary'] = True
+        for run in (True, False):
+            self.calls.clear()
+            code, result = self.deliver('head.obj', files, assets=assets, operation='hy-3d-component',
+                                        run=run, overwrite=not run)
+            self.assertEqual(code, 0, result)
+            self.assertCountEqual(self.calls, list(files))
+            self.assertEqual(Path(result['output']).read_bytes(), files['head.obj'])
+            self.assertCountEqual(result['sidecars'], [str(self.root / k) for k in files if k != 'head.obj'])
+            for filename in result['sidecars']:
+                self.assertEqual(Path(filename).read_bytes(), files[Path(filename).name])
+
+    def test_partial_gltf_validates_each_models_own_dependencies(self):
+        files = {'head.gltf': json.dumps(triangle_manifest('head.bin')).encode(), 'head.bin': TRIANGLE,
+                 'body.gltf': json.dumps(triangle_manifest('body.bin')).encode(), 'body.bin': TRIANGLE}
+        assets = self.split_assets(*files)
+        for item in assets:
+            if item['format'] == 'gltf':
+                item['requires_sidecars'] = True
+        code, result = self.deliver('head.gltf', files, assets=assets, operation='hy-3d-component')
+        self.assertEqual(code, 0, result)
+        self.assertCountEqual(self.calls, list(files))
+        self.assertCountEqual(result['sidecars'], [str(self.root / k) for k in files if k != 'head.gltf'])
+        for filename in [result['output'], *result['sidecars']]:
+            Path(filename).unlink()
+        for bad in (b'too short', TimeoutError()):
+            files['body.bin'] = bad
+            code, result = self.deliver('head.gltf', files, assets=assets, operation='hy-3d-component')
+            self.assertEqual(code, 1, result)
+            self.assertCountEqual(self.root.iterdir(), [self.request])
+
+    def test_partial_download_requires_a_complete_unambiguous_set_and_shared_byte_budget(self):
+        files = {'head.glb': make_glb(), 'body.glb': make_glb()}
+        assets = self.split_assets(*files)
+        for bad in (assets[:1], assets + assets[1:], self.split_assets('head.glb', 'model.glb'),
+                    self.split_assets('head.glb', 'other/body.glb')):
+            code, result = self.deliver('head.glb', files, assets=bad, operation='hy-3d-component', overwrite=True)
+            self.assertEqual(code, 1, result)
+            self.assertCountEqual(self.root.iterdir(), [self.request])
+        with patch.object(cli, 'MAX_DOWNLOAD', 2 * len(make_glb()) - 1):
+            code, result = self.deliver('head.glb', files, assets=assets, operation='hy-3d-component')
+            self.assertEqual(code, 1, result)
+            self.assertCountEqual(self.root.iterdir(), [self.request])
+        code, result = self.deliver('head.glb', files, assets=assets, operation='hy-3d-component')
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result['sidecars'], [str(self.root / 'body.glb')])
+
+    def test_companion_case_conflict_never_reports_a_nonportable_delivery(self):
+        for main, files, sidecar in (
+                ('mesh.gltf', {'mesh.gltf': json.dumps(triangle_manifest('mesh.bin')).encode(),
+                               'mesh.bin': TRIANGLE}, 'mesh.bin'),
+                ('mesh.obj', {'mesh.obj': b'mtllib paint.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n',
+                              'paint.mtl': b'newmtl white\nmap_Kd paint.png\n', 'paint.png': PNG}, 'paint.mtl')):
+            conflict = self.root / sidecar.upper()
+            conflict.write_bytes(files[sidecar])
+            for overwrite in (False, True):
+                with self.subTest(main=main, overwrite=overwrite):
+                    code, result = self.deliver(main, files, overwrite=overwrite)
+                    self.assertEqual(code, 1, result)
+                    self.assertIn('directory', result['error']['message'])
+                    self.assertNotIn('output', result)
+                    self.assertEqual(conflict.read_bytes(), files[sidecar])
+                    self.assertCountEqual(self.root.iterdir(), [conflict, self.request])
+            conflict.unlink()
+            code, result = self.deliver(main, files)
+            self.assertEqual(code, 0, result)
+            self.assertIn(sidecar, [p.name for p in self.root.iterdir()])
+            for filename in [result['output'], *result['sidecars']]:
+                Path(filename).unlink()
+
+    def test_late_case_conflict_keeps_the_existing_model_and_rolls_back_new_files(self):
+        files = {'mesh.gltf': json.dumps(triangle_manifest('mesh.bin')).encode(), 'mesh.bin': TRIANGLE}
+        output = self.root / 'model.gltf'
+        output.write_bytes(b'previous model')
+        other = self.root / 'MESH.BIN'
+        original = os.link
+
+        def concurrent_link(src, dest):
+            if Path(dest).name == 'mesh.bin':
+                other.write_bytes(TRIANGLE)
+            original(src, dest)
+
+        with patch.object(os, 'link', side_effect=concurrent_link):
+            code, result = self.deliver('mesh.gltf', files, overwrite=True)
+        self.assertEqual(code, 1, result)
+        self.assertEqual(output.read_bytes(), b'previous model')
+        self.assertEqual(other.read_bytes(), TRIANGLE)
+        self.assertCountEqual(self.root.iterdir(), [output, other, self.request])
 
     def test_gltf_preserves_names_downloads_references_once_and_skips_unrelated_outputs(self):
         data = triangle_manifest('./mesh%2Ebin')

@@ -253,7 +253,9 @@ export ICODEEASY_API_KEY="<your-api-key>"
 
 例如 `$hunyuan-3d-3-1-icodeeasy 生成一个低模陶杯并保存为 GLB`，或 `$seedance-2-5-flash-icodeeasy 生成一段 6 秒的湖面晨雾视频`。实际创建任务会产生付费调用，获得授权后使用 `--confirm-paid`。可以先用 `--dry-run` 检查请求，3D 任务还可以用 `quote` 查询当前报价。
 
-3D 付费任务可在 `create` 或 `run` 时用 `--max-price-rmb` 设置用户批准的正数报价上限。遇到 HTTP `409 price_changed`，重新查价并获得授权。每次创建前保存唯一的幂等键。提交结果不确定且未收到任务 ID 时，先用 `lookup --idempotency-key "$task_key"` 只读查询原键。若返回 `404`，稍后再查或联系支持，勿重发。
+3D 付费任务请先为每笔购买保存唯一的幂等键，并将 `max_price_rmb` 设为获批的正数报价上限。执行 `create` 或 `run` 时同时传 `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"`。遇到 `409 price_changed`，确认本次购买未受理后再重新查价并取得授权。
+
+提交结果不确定且未收到任务 ID 时，用 `lookup --idempotency-key "$task_key"` 只读查询原键。查单 `404` 或重试 `409` 都不能排除原单随后成交。稍后继续查原键，勿换键重发。若 `503` 回包中的 `task.status` 为 `completed`，任务已经结算，至少等 5 秒再查该任务获取新链接。
 
 3D 命令须完整拼写参数。`run --output PATH` 和 `download TASK_ID --output PATH` 会同时保存 glTF 或 OBJ 引用的数据、材质和贴图。每个任务请使用独立目录，交付时一并保留 `output` 和 `sidecars` 中的文件。缺件或重名冲突时，按[下载说明](icodeeasy-3d-generations/references/operations.md)恢复原任务。
 

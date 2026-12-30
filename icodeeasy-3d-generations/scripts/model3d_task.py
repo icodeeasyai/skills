@@ -17,6 +17,7 @@ import re
 import struct
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -76,10 +77,11 @@ RIG_OPTIONS = {
 
 
 class OperationError(Exception):
-    def __init__(self, message, *, status=None, detail=None):
+    def __init__(self, message, *, status=None, detail=None, retry_after=None):
         super().__init__(message)
         self.status = status
         self.detail = detail
+        self.retry_after = retry_after
 
 
 class AssetFormatError(OperationError):
@@ -135,6 +137,14 @@ def redact_secret(value, secret):
     return value
 
 
+def response_fields(pairs):
+    # A repeated task ID or status must not silently select the last value.
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate JSON field in API response")
+    return fields
+
+
 def request_json(url, key, timeout, *, payload=None, idempotency_key=None, max_price_rmb=None):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
     data = None
@@ -151,18 +161,21 @@ def request_json(url, key, timeout, *, payload=None, idempotency_key=None, max_p
     request = urllib.request.Request(url, data=data, headers=headers)
     try:
         with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as response:
-            result = json.load(response)
+            result = json.load(response, object_pairs_hook=response_fields)
         if not isinstance(result, dict):
             raise OperationError("API response must be a JSON object")
         return result
     except urllib.error.HTTPError as exc:
+        retry = (exc.headers or {}).get("Retry-After", "").strip()
+        retry_after = int(retry) if re.fullmatch(r"[0-9]{1,9}", retry) else None
         try:
-            detail = json.loads(exc.read())
+            detail = json.loads(exc.read(), object_pairs_hook=response_fields)
         except (ValueError, OSError, http.client.HTTPException):
             detail = None
         finally:
             exc.close()
-        raise OperationError(f"API request returned HTTP {exc.code}", status=exc.code, detail=redact_secret(detail, key)) from exc
+        raise OperationError(f"API request returned HTTP {exc.code}", status=exc.code,
+                             detail=redact_secret(detail, key), retry_after=retry_after) from exc
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
         raise OperationError("API connection failed or timed out") from exc
     except ValueError as exc:
@@ -519,26 +532,60 @@ def check_output(output, allowed):
 
 def check_task(task, expected_id=None):
     task_id = task.get("id")
-    task_path(task_id)
+    try:
+        task_path(task_id)
+    except ValueError as exc:
+        raise OperationError("API response lacks a valid task ID") from exc
     if expected_id is not None and task_id != expected_id:
         raise OperationError("API response returned a different task ID")
     if task.get("status") not in ("queued", "processing", "completed", "failed", "submission_unknown"):
         raise OperationError("unknown task status", detail=task)
+    if task["status"] not in ("failed", "submission_unknown") and task.get("error") is not None:
+        raise OperationError("API response contains a conflicting task status and error", detail=task)
     return task_id
 
 
+def poll_before_deadline(url, key, timeout, deadline, previous):
+    # urllib's socket timeout resets between reads. Bound a slow, chunked
+    # response too. Only one read-only GET runs here, never a submit or retry.
+    response = None
+
+    def read():
+        nonlocal response
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            try:
+                response = request_json(url, key, min(timeout, remaining))
+            except BaseException as exc:
+                response = exc
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    reader.join(min(threading.TIMEOUT_MAX, deadline - time.monotonic()))
+    if reader.is_alive() or time.monotonic() >= deadline:
+        raise OperationError("polling timed out. Recover this task with poll", detail=previous)
+    if isinstance(response, BaseException):
+        raise response
+    return response
+
+
 def poll(args, root, key, task_id, *, wait):
+    url = root + task_path(task_id)
     deadline = time.monotonic() + args.max_wait if wait else None
+    task = None
     while True:
-        task = request_json(root + task_path(task_id), key, args.timeout)
+        if wait:
+            task = poll_before_deadline(url, key, args.timeout, deadline, task)
+        else:
+            task = request_json(url, key, args.timeout)
         check_task(task, task_id)
-        status = task["status"]
-        if status in TERMINAL or not wait:
+        if task["status"] in TERMINAL or not wait:
             return task
         remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise OperationError("polling timed out; recover this task with poll", detail=task)
-        time.sleep(min(args.interval, remaining))
+        if remaining > 0:
+            time.sleep(min(args.interval, remaining))
+        if time.monotonic() >= deadline:
+            raise OperationError("polling timed out. Recover this task with poll", detail=task)
 
 
 def valid_manifest(data, *, embedded, references=None):
@@ -833,7 +880,11 @@ def valid_archive(source, fmt, *, require_obj):
     # Inspect the archive in place. Only sample OBJ prefixes, never extract members.
     try:
         with zipfile.ZipFile(source) as bundle:
-            entries = [entry for entry in bundle.infolist() if not entry.is_dir() and entry.file_size]
+            # Finder adds AppleDouble metadata with the same suffix as the
+            # model. It may precede the real OBJ and must not count as one.
+            entries = [entry for entry in bundle.infolist() if not entry.is_dir() and entry.file_size
+                       and not (entry.filename.startswith("__MACOSX/") and
+                                entry.filename.rsplit("/", 1)[-1].startswith("._"))]
             names = {entry.filename for entry in entries}
             if fmt == "3mf":
                 return {"[Content_Types].xml", "_rels/.rels"} <= names and any(n.lower().endswith(".model") for n in names)
@@ -915,8 +966,11 @@ def valid_asset(path, fmt, *, require_obj):
             return text.startswith(b"; FBX ") and b"FBXHeaderExtension:" in text and b"FBXVersion:" in text
         if fmt == "stl":
             count = int.from_bytes(header[80:84], "little")
-            return (count > 0 and size == 84 + 50 * count) or (
-                header.startswith(b"solid ") and b"facet normal " in header + source.read(1 << 20))
+            if count > 0 and size == 84 + 50 * count:
+                return True
+            # ASCII solids may be unnamed. Facet tokens may span lines.
+            prefix = header + source.read(1 << 20)
+            return re.match(rb"\s*solid(?:[ \t][^\r\n]*)?[\r\n]\s*facet\s+normal\s+", prefix, re.I) is not None
         if fmt == "gif":
             source.seek(-1, os.SEEK_END)
             return size > 13 and header[:6] in (b"GIF87a", b"GIF89a") and source.read() == b";"
@@ -1164,12 +1218,58 @@ def fetch_file(url, path, timeout, remaining):
     return remaining
 
 
-def stage_sidecars(task, primary, fmt, timeout, remaining):
-    if fmt not in ("gltf", "obj"):
-        return []
+def sibling_parts(task, fmt, destination):
+    """Only expand a loose component set when asset_url itself is a part."""
     assets = task.get("assets", [])
     if not isinstance(assets, list) or len(assets) > MAX_FILES:
         raise AssetFormatError("invalid task asset list")
+    if not any(isinstance(item, dict) and item.get("partial") for item in assets):
+        return []
+    main = urllib.parse.urlsplit(task["asset_url"])
+    matches = []
+    for item in assets:
+        if isinstance(item, dict) and isinstance(item.get("url"), str):
+            parsed = urllib.parse.urlsplit(item["url"])
+            if (parsed.netloc.lower(), parsed.path) == (main.netloc.lower(), main.path):
+                matches.append(item)
+    if len(matches) != 1:
+        raise AssetFormatError("missing or ambiguous primary model in task assets")
+    primary = matches[0]
+    if not primary.get("partial"):
+        return []
+    if primary.get("auxiliary") or not isinstance(primary.get("format"), str) or normalized_format(primary["format"]) != fmt:
+        raise AssetFormatError("inconsistent primary component in task assets")
+    # A second format may just be another export of a single part. The API
+    # groups parts by format, and only non-auxiliary parts form a complete set.
+    parts = []
+    for item in assets:
+        if not isinstance(item, dict) or not item.get("partial") or item.get("auxiliary"):
+            continue
+        if not isinstance(item.get("format"), str) or not isinstance(item.get("url"), str):
+            raise AssetFormatError("incomplete component metadata in task assets")
+        if normalized_format(item["format"]) != fmt:
+            continue
+        name = sidecar_name(urllib.parse.urlsplit(item["url"]).path.rsplit("/", 1)[-1], uri=True)
+        url = sidecar_url(task, name)
+        if url != item["url"]:
+            raise AssetFormatError(f"component {name} must be in the primary model directory")
+        if item is primary:
+            continue
+        if name.casefold() == destination.name.casefold():
+            raise OperationError(f"output conflicts with component {name}; choose another output name")
+        parts.append((name, url))
+    if not parts:
+        raise AssetFormatError("incomplete component set in task assets")
+    return parts
+
+
+def stage_model(task, primary, fmt, timeout, remaining, staged):
+    remaining = fetch_file(task["asset_url"], primary, timeout, remaining)
+    if fmt not in ("gltf", "obj"):
+        require_obj = task.get("model") in ("hy-3d-format", "tripo-3d-format")
+        if not valid_asset(primary, fmt, require_obj=require_obj):
+            raise AssetFormatError(f"downloaded file is not a valid {fmt.upper()} asset")
+        return remaining
     needed_materials = set()
     if fmt == "gltf":
         if primary.stat().st_size > 32 << 20:
@@ -1183,29 +1283,33 @@ def stage_sidecars(task, primary, fmt, timeout, remaining):
     else:
         references = wavefront_references(primary, fmt, needed_materials)
     main_url = urllib.parse.urlsplit(task["asset_url"])
-    for item in assets:
+    for item in task.get("assets", []):
         if isinstance(item, dict) and item.get("requires_sidecars") and isinstance(item.get("url"), str):
             parsed = urllib.parse.urlsplit(item["url"])
             if not references and (parsed.netloc, parsed.path) == (main_url.netloc, main_url.path):
                 raise AssetFormatError("task requires companion files but the model has no supported references")
-    staged = []
     seen = set()
     while references:
         name, minimum = references.popitem()
         if name in seen:
             continue
-        if len(staged) >= MAX_FILES - 1:
-            raise AssetFormatError("too many companion files")
-        path = primary.parent / name
-        remaining = fetch_file(sidecar_url(task, name), path, timeout, remaining)
+        # Parts can share a library, texture or buffer. Fetch it once but
+        # validate each model's material bindings and byte ranges separately.
+        new_file = name not in staged
+        if new_file:
+            if len(staged) >= MAX_FILES - 1:
+                raise AssetFormatError("too many companion files")
+            path = primary.parent / name
+            remaining = fetch_file(sidecar_url(task, name), path, timeout, remaining)
+            staged[name] = path
+        path = staged[name]
         kind = file_format(name)
         if path.stat().st_size < minimum:
             raise AssetFormatError(f"companion file {name} is shorter than declared")
         if kind == "mtl":
             references.update(wavefront_references(path, "mtl", needed_materials))
-        elif kind != "bin" and not valid_texture(path, kind):
+        elif new_file and kind != "bin" and not valid_texture(path, kind):
             raise AssetFormatError(f"invalid texture file {name}")
-        staged.append(path)
         seen.add(name)
     if needed_materials:
         raise AssetFormatError("missing OBJ material definitions in referenced MTL files")
@@ -1213,7 +1317,7 @@ def stage_sidecars(task, primary, fmt, timeout, remaining):
         files = {uri: primary.parent / sidecar_name(uri, uri=True) for uri in uris}
         if not valid_gltf_files(data, files):
             raise AssetFormatError("invalid glTF buffer data")
-    return staged
+    return remaining
 
 
 def publish_new(staged, destination):
@@ -1255,6 +1359,15 @@ def publish_files(primary, destination, companions, overwrite):
                     raise OperationError(f"companion file {path.name} conflicts with an existing file; choose a new directory")
             else:
                 created[path] = path.stat()
+        if companions:
+            # After linking or reusing files, check their actual spelling. A
+            # case-insensitive volume can hide a broken reference after export.
+            required = {item.name.casefold(): item.name for item in companions}
+            with os.scandir(destination.parent) as entries:
+                for entry in entries:
+                    expected = required.get(entry.name.casefold())
+                    if expected is not None and entry.name != expected:
+                        raise OperationError(f"filename case conflict for {expected}; choose a new directory")
         if overwrite:
             os.replace(primary, destination)
         else:
@@ -1291,15 +1404,17 @@ def download(task, output, timeout, *, overwrite, sidecars=None):
     fmt = destination.suffix.lower().lstrip(".")
     if destination.exists() and not overwrite:
         raise ValueError("output exists; choose another path or pass --overwrite")
+    parts = sibling_parts(task, fmt, destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     try:
         with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".model3d-") as directory:
             primary = Path(directory) / "primary"
-            remaining = fetch_file(url, primary, timeout, MAX_DOWNLOAD)
-            require_obj = task.get("model") in ("hy-3d-format", "tripo-3d-format")
-            if fmt not in ("gltf", "obj") and not valid_asset(primary, fmt, require_obj=require_obj):
-                raise AssetFormatError(f"downloaded file is not a valid {fmt.upper()} asset")
-            companions = stage_sidecars(task, primary, fmt, timeout, remaining)
+            staged = {}
+            remaining = stage_model(task, primary, fmt, timeout, MAX_DOWNLOAD, staged)
+            for name, part_url in parts:
+                staged[name] = primary.parent / name
+                remaining = stage_model(dict(task, asset_url=part_url), staged[name], fmt, timeout, remaining, staged)
+            companions = list(staged.values())
             publish_files(primary, destination, companions, overwrite)
             if sidecars is not None:
                 sidecars.extend(str(destination.parent / item.name) for item in companions)
@@ -1353,12 +1468,32 @@ def parser():
     return result
 
 
-def creation_recovery(exc):
+def api_error_code(exc):
     error = exc.detail.get("error") if isinstance(exc.detail, dict) else None
-    code = error.get("code") if isinstance(error, dict) else None
+    return error.get("code") if isinstance(error, dict) else None
+
+
+def completed_without_link(exc, expected_id):
+    # On an idempotent create replay the outer code remains submission_unknown.
+    # Promote only an explicit completed receipt for the requested task.
+    if exc.status != 503 or api_error_code(exc) not in ("download_unavailable", "submission_unknown"):
+        return None
+    task = exc.detail
+    if task.get("status") != "completed" or (expected_id is not None and task.get("id") != expected_id):
+        return None
+    try:
+        task_path(task.get("id"))
+    except ValueError:
+        return None
+    return task
+
+
+def creation_recovery(exc):
+    code = api_error_code(exc)
     if exc.status == 409:
         if code == "price_changed":
-            return "get a new quote and obtain approval before submitting at a higher price"
+            return ("if an earlier submission is uncertain, use lookup with the same key first. "
+                    "Get a new quote and obtain approval before submitting at a higher price")
         if code == "animation_source_unavailable":
             return "check the original animation source task or contact support before paying for any new rig"
         if code == "idempotency_conflict":
@@ -1367,7 +1502,7 @@ def creation_recovery(exc):
     if exc.status == 503 and code in ("generation_unavailable", "operation_unavailable", "rigging_unavailable",
                                      "authentication_unavailable", "asset_storage_unavailable"):
         return "this submission was not accepted. Check availability and price before submitting again"
-    if exc.status in (None, 408) or exc.status >= 500:
+    if exc.status in (None, 408, 499) or exc.status >= 500:
         return "use lookup with this idempotency key and do not submit another task"
     return None
 
@@ -1462,9 +1597,10 @@ def main(argv=None):
             emit({"stage": "create", "idempotency_key": idempotency_key}, stream=sys.stderr)
             stage = "create"
             submission_attempted = True
-            task = request_json(root + endpoint, key, args.timeout, payload=payload,
-                                idempotency_key=idempotency_key, max_price_rmb=max_price)
-            task_id = check_task(task)
+            receipt = request_json(root + endpoint, key, args.timeout, payload=payload,
+                                   idempotency_key=idempotency_key, max_price_rmb=max_price)
+            task_id = check_task(receipt)
+            task = receipt
             if args.command == "run":
                 emit({"id": task_id, "status": task["status"], "idempotency_key": idempotency_key}, stream=sys.stderr)
                 stage = "poll"
@@ -1476,8 +1612,9 @@ def main(argv=None):
             if args.dry_run:
                 emit({"dry_run": True, "method": "POST", "url": url, "idempotency_key": idempotency_key, "payload": {}})
                 return 0
-            task = request_json(url, api_key(), args.timeout, payload={}, idempotency_key=idempotency_key)
-            task_id = check_task(task)
+            receipt = request_json(url, api_key(), args.timeout, payload={}, idempotency_key=idempotency_key)
+            task_id = check_task(receipt)
+            task = receipt
         elif args.command in {"models", "operations", "rigging"}:
             emit(request_json(root + "/v1/3d/" + args.command, api_key(), args.timeout))
             return 0
@@ -1497,14 +1634,19 @@ def main(argv=None):
             return 1
         emit(result)
         return 0
-    except (OperationError, ValueError, OSError) as exc:
-        error = {"message": str(exc), "stage": stage}
+    except (OperationError, ValueError, OSError, KeyboardInterrupt) as exc:
+        interrupted = isinstance(exc, KeyboardInterrupt)
+        error = {"message": "interrupted by user" if interrupted else str(exc), "stage": stage}
+        completed = None
         if isinstance(exc, OperationError):
             error.update({"http_status": exc.status, "detail": exc.detail})
+            if exc.retry_after is not None:
+                error["retry_after"] = exc.retry_after
+            completed = completed_without_link(exc, task_id)
         result = {"error": error}
         if task_id:
             result["task_id"] = task_id
-            if task or (isinstance(exc, OperationError) and not isinstance(exc, AssetFormatError)):
+            if interrupted or task or (isinstance(exc, OperationError) and not isinstance(exc, AssetFormatError)):
                 result["recovery_action"] = task_recovery(task, stage, exc)
         if idempotency_key:
             result["idempotency_key"] = idempotency_key
@@ -1514,10 +1656,16 @@ def main(argv=None):
                 action = creation_recovery(exc if isinstance(exc, OperationError) else OperationError(str(exc)))
                 if action:
                     result["recovery_action"] = action
+        if completed:
+            task = completed
+            result["task_id"] = task["id"]
+            delay = max(5, exc.retry_after or 0)
+            result["recovery_action"] = (f"This task completed. Wait {delay} seconds for fresh download links, "
+                                         "then poll this task or use lookup with the original key and do not submit another task")
         if task:
             result["task"] = task
         emit(result)
-        return 1
+        return 130 if interrupted else 1
 
 
 if __name__ == "__main__":

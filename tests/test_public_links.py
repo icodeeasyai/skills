@@ -76,7 +76,6 @@ CATALOG = [
     ("kling-3-0-turbo", "model-kling-3-0-turbo", True, ('kling-3-0-turbo-icodeeasy',)),
     ("kling-v3", "model-kling-v3", True, ('kling-v3-icodeeasy',)),
     ("kling-v3-omni", "model-kling-v3-omni", True, ('kling-v3-omni-icodeeasy',)),
-    ("kling-video-o1", "model-kling-video-o1", True, ('kling-video-o1-icodeeasy',)),
     ("kling-v3-motion-control", "model-kling-v3-motion-control", True, ('kling-v3-motion-control-icodeeasy',)),
     ("grok-imagine-1-5-video", "model-grok-imagine-1-5-video", True, ('grok-imagine-1-5-video-icodeeasy',)),
     ("kling-v4", "model-kling-v4", True, ('kling-v4-icodeeasy',)),

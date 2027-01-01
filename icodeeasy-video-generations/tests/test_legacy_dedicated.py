@@ -21,7 +21,6 @@ class DedicatedVideoExamples(unittest.TestCase):
             ("kling-3.0-turbo", ["first_frame"]),
             ("kling-v3", []),
             ("kling-v3-omni", [None, None]),
-            ("kling-video-o1", ["first_frame", "last_frame"]),
             ("kling-v3-motion-control", ["reference_image", "reference_video"]),
         ):
             with self.subTest(model=model), tempfile.TemporaryDirectory() as directory:

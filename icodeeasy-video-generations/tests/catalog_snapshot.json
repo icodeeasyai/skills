@@ -523,31 +523,6 @@
             "max_reference_images": 2,
             "form": "standard"
         },
-        "kling_video_o1.py": {
-            "canonical_id": "kling-video-o1",
-            "resolution_choices": [
-                "720p",
-                "1080p"
-            ],
-            "default_resolution": "720p",
-            "ratio_choices": [
-                "16:9",
-                "9:16",
-                "1:1"
-            ],
-            "default_ratio": "9:16",
-            "duration_choices": [
-                5,
-                10
-            ],
-            "default_duration": 5,
-            "supports_audio": false,
-            "default_audio": null,
-            "supports_first_frame": true,
-            "supports_last_frame": true,
-            "max_reference_images": 0,
-            "form": "standard"
-        },
         "kling_v3_motion_control.py": {
             "canonical_id": "kling-v3-motion-control",
             "resolution_choices": [],

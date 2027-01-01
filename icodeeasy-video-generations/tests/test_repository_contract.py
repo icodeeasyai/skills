@@ -36,7 +36,6 @@ EXPECTED_MODEL_SCRIPTS = (
     "kling_v4.py",
     "kling_v4_5_preview.py",
     "kling_v4_flash.py",
-    "kling_video_o1.py",
     "minimax_h3.py",
     "pixverse_v7.py",
     "veo3_1_fast.py",

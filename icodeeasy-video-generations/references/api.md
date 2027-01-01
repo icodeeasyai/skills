@@ -26,7 +26,6 @@ Run the selected script with `--help` for its exact model-specific flags, limits
 | Kling V3 Motion Control | `python3 scripts/kling_v3_motion_control.py` |
 | Kling V3 Omni | `python3 scripts/kling_v3_omni.py` |
 | Kling V3 | `python3 scripts/kling_v3.py` |
-| Kling Video O1 | `python3 scripts/kling_video_o1.py` |
 | MiniMax H3 | `python3 scripts/minimax_h3.py` |
 | PixVerse V7 | `python3 scripts/pixverse_v7.py` |
 | Seedance 1.5 Pro | `python3 scripts/doubao_seedance_1_5_pro.py` |
@@ -72,7 +71,7 @@ Use the response's `id` with the model command, for example `--first-frame vasse
 
 ## Recover a task
 
-Use the original task ID with the model-independent commands below. Kling 2.6 and Kling 2.6 Motion Control are retired. You can still poll and download existing tasks for both models.
+Use the original task ID with the model-independent commands below. Kling Video O1, Kling 2.6 and Kling 2.6 Motion Control are retired. You can still poll and download existing tasks for all three models.
 
 ```bash
 mkdir -p ./out

@@ -179,7 +179,6 @@ New Seedance 2.x videos always include audio. Older commands using `--no-generat
 | Kling 3.0 Turbo | [kling-3-0-turbo-icodeeasy](kling-3-0-turbo-icodeeasy/SKILL.md) |
 | Kling V3 | [kling-v3-icodeeasy](kling-v3-icodeeasy/SKILL.md) |
 | Kling V3 Omni | [kling-v3-omni-icodeeasy](kling-v3-omni-icodeeasy/SKILL.md) |
-| Kling Video O1 | [kling-video-o1-icodeeasy](kling-video-o1-icodeeasy/SKILL.md) |
 | Kling V3 Motion Control | [kling-v3-motion-control-icodeeasy](kling-v3-motion-control-icodeeasy/SKILL.md) |
 | Grok Imagine 1.5 Video | [grok-imagine-1-5-video-icodeeasy](grok-imagine-1-5-video-icodeeasy/SKILL.md) |
 | Kling 4 | [kling-v4-icodeeasy](kling-v4-icodeeasy/SKILL.md) |
@@ -220,7 +219,7 @@ Install or update the model skills and their shared scripts with the command bel
          seedance-2-0-icodeeasy seedance-2-0-fast-icodeeasy seedance-2-0-mini-icodeeasy \
          seedance-1-5-pro-icodeeasy minimax-h3-icodeeasy \
          kling-3-0-turbo-icodeeasy kling-v3-icodeeasy kling-v3-omni-icodeeasy \
-         kling-video-o1-icodeeasy kling-v3-motion-control-icodeeasy \
+         kling-v3-motion-control-icodeeasy \
          grok-imagine-1-5-video-icodeeasy kling-v4-icodeeasy flux-3-video-icodeeasy \
          viduq4-preview-icodeeasy viduq3-icodeeasy viduq3-pro-icodeeasy \
          viduq3-turbo-icodeeasy viduq3-mix-icodeeasy gemini-omni-1-1-flash-icodeeasy \
@@ -241,7 +240,7 @@ Install or update the model skills and their shared scripts with the command bel
 )
 ```
 
-Kling 2.6 and Kling 2.6 Motion Control are retired. Use the original task ID to [check status and download results](icodeeasy-video-generations/references/api.md#recover-a-task). After updating, remove just the `SKILL.md` files in `kling-v2-6-icodeeasy` and `kling-v2-6-motion-control-icodeeasy` under your installation directory and restart your client to hide the old entries.
+Kling Video O1, Kling 2.6 and Kling 2.6 Motion Control are retired. Use the original task ID to [check status and download results](icodeeasy-video-generations/references/api.md#recover-a-task). After updating, remove just the `SKILL.md` files in `kling-video-o1-icodeeasy`, `kling-v2-6-icodeeasy` and `kling-v2-6-motion-control-icodeeasy` under your installation directory and restart your client to hide the old entries.
 
 If you installed the previous release, you can remove the old `SKILL.md` files from the `hunyuan-3d-icodeeasy`, `tripo-3d-icodeeasy`, and `seedance-icodeeasy` directories under your selected installation directory. Restart your client to use the entries in the table.
 

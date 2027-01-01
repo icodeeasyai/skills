@@ -16,6 +16,7 @@ class RetiredKlingTests(unittest.TestCase):
     def test_old_commands_report_retirement_without_contacting_the_api(self):
         cases = (
             ("kling_v2_6.py", ("--prompt", "Dawn")),
+            ("kling_video_o1.py", ("--prompt", "Dawn", "--duration", "5")),
             ("kling_v2_6_motion_control.py", (
                 "--reference-image", "https://cdn.example/frame.png",
                 "--reference-video", "https://cdn.example/motion.mp4",

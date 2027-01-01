@@ -56,7 +56,7 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 
 Build a [rainy café scene](examples/README.en.md) with a still, a short video, a rain loop and a 3D prop. Run `python3 examples/preview.py` from the full repository to check timing and framing offline. Listen to three recordings and reproduce the request bodies in the [speech cost and latency comparison](https://icodeeasy.ai/en/docs/model-comparison/?utm_source=icodeeasy_skills&utm_medium=owned).
 
-Preview [a Hunyuan 3D 3.0 sketch with a prompt](examples/README.en.md#sketch) offline with `python3 examples/preview.py sketch`. Check [pricing](https://icodeeasy.ai/en/models/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) and the [API reference](https://icodeeasy.ai/en/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned) before submitting your own image.
+Preview [a Hunyuan 3D 3.6 Geometry request from one image](examples/README.en.md#geometry) offline with `python3 examples/preview.py geometry`. Check [pricing](https://icodeeasy.ai/en/models/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) and the [API reference](https://icodeeasy.ai/en/docs/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned) before submitting your own image.
 
 ## Skills
 
@@ -166,9 +166,7 @@ New Seedance 2.x videos always include audio. Older commands using `--no-generat
 
 | Model | Skill |
 | --- | --- |
-| Hunyuan 3D 3.1 | [hunyuan-3d-3-1-icodeeasy](hunyuan-3d-3-1-icodeeasy/SKILL.md) |
-| Hunyuan 3D 3.0 | [hunyuan-3d-3-0-icodeeasy](hunyuan-3d-3-0-icodeeasy/SKILL.md) |
-| Hunyuan 3D Express | [hunyuan-3d-express-icodeeasy](hunyuan-3d-express-icodeeasy/SKILL.md) |
+| Hunyuan 3D 3.6 | [hunyuan-3d-3-6-icodeeasy](hunyuan-3d-3-6-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
 | Tripo H3.5 | [tripo-h3-5-icodeeasy](tripo-h3-5-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
@@ -205,7 +203,7 @@ New Seedance 2.x videos always include audio. Older commands using `--no-generat
 | Seedance 1.5 Pro | [seedance-1-5-pro-icodeeasy](seedance-1-5-pro-icodeeasy/SKILL.md) |
 | MiniMax H3 video | [minimax-h3-icodeeasy](minimax-h3-icodeeasy/SKILL.md) |
 
-The [general 3D skill](icodeeasy-3d-generations/SKILL.md) supports generation, quotes, task recovery and 13 operations on existing models, including rigging and format conversion. The [shared video skill](icodeeasy-video-generations/SKILL.md) provides submission, polling and downloads. See [video inputs](icodeeasy-video-generations/references/api.md#reference-media) to choose between public URLs and uploaded assets.
+The [general 3D skill](icodeeasy-3d-generations/SKILL.md) supports generation, quotes, task recovery and 10 operations, including rigging and format conversion. The [shared video skill](icodeeasy-video-generations/SKILL.md) provides submission, polling and downloads. See [video inputs](icodeeasy-video-generations/references/api.md#reference-media) to choose between public URLs and uploaded assets.
 
 Install or update the model skills and their shared scripts with the command below.
 
@@ -227,7 +225,7 @@ Install or update the model skills and their shared scripts with the command bel
          wan3-0-video-icodeeasy kling-v4-5-preview-icodeeasy happywan-icodeeasy \
          happywan-prime-icodeeasy pixverse-v7-icodeeasy tripo-h3-1-icodeeasy \
          tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
-         hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy
+         hunyuan-3d-3-6-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -240,6 +238,8 @@ Install or update the model skills and their shared scripts with the command bel
 )
 ```
 
+Hunyuan 3D 3.0, 3.1, Express and the separate Hunyuan texture, retopology and UV operations are retired. Use 3.6 for new generations. To [recover existing tasks](icodeeasy-3d-generations/SKILL.md#恢复原任务), use the original task ID or idempotency key. After updating, you can move the old `hunyuan-3d-3-0-icodeeasy`, `hunyuan-3d-3-1-icodeeasy` and `hunyuan-3d-express-icodeeasy` directories outside the installation directory and restart the client to hide those entries.
+
 Kling Video O1, Kling 2.6 and Kling 2.6 Motion Control are retired. Use the original task ID to [check status and download results](icodeeasy-video-generations/references/api.md#recover-a-task). After updating, remove just the `SKILL.md` files in `kling-video-o1-icodeeasy`, `kling-v2-6-icodeeasy` and `kling-v2-6-motion-control-icodeeasy` under your installation directory and restart your client to hide the old entries.
 
 If you installed the previous release, you can remove the old `SKILL.md` files from the `hunyuan-3d-icodeeasy`, `tripo-3d-icodeeasy`, and `seedance-icodeeasy` directories under your selected installation directory. Restart your client to use the entries in the table.
@@ -250,7 +250,7 @@ Set your iCodeEasy account API key in its own environment variable.
 export ICODEEASY_API_KEY="<your-api-key>"
 ```
 
-Try `$hunyuan-3d-3-1-icodeeasy create a low-poly ceramic cup as a GLB` or `$seedance-2-5-flash-icodeeasy create a six-second video of morning mist on a lake`. Creating a task incurs charges. Use `--confirm-paid` after the user authorizes the call. Use `--dry-run` to inspect a request or `quote` to check the current price of a 3D request.
+Try `$hunyuan-3d-3-6-icodeeasy create a textured blue ceramic cup as a GLB` or `$seedance-2-5-flash-icodeeasy create a six-second video of morning mist on a lake`. Creating a task incurs charges. Use `--confirm-paid` after the user authorizes the call. Use `--dry-run` to inspect a request or `quote` to check the current price of a 3D request.
 
 For each paid 3D purchase, save a unique idempotency key and set `max_price_rmb` to the positive RMB amount the user approved. Pass `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"` to `create` or `run`. If the price changes, confirm the original purchase was never accepted before requesting a new quote and approval.
 

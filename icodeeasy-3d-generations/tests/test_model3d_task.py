@@ -107,7 +107,7 @@ def fake_api():
         def do_GET(self):
             recorded.append((self.command, self.path, dict(self.headers), None))
             if self.path.endswith("/models"):
-                self.send_json(200, {"data": [{"id": "hy-3d-3.1"}]})
+                self.send_json(200, {"data": [{"id": "hy-3d-3.6"}]})
             elif self.path.endswith("/download.glb"):
                 self.send_response(200)
                 self.end_headers()
@@ -149,7 +149,7 @@ class Model3DTaskTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
         self.request = self.root / "request.json"
-        self.request.write_text(json.dumps({"model": "hy-3d-3.1", "prompt": "A teapot", "texture": False}), encoding="utf-8")
+        self.request.write_text(json.dumps({"model": "hy-3d-3.6", "prompt": "A teapot", "texture": False}), encoding="utf-8")
 
     def test_installed_script_dry_run_needs_no_auth_or_siblings(self):
         installed = self.root / "isolated" / "scripts" / SCRIPT.name
@@ -158,7 +158,7 @@ class Model3DTaskTests(unittest.TestCase):
         run = subprocess.run([sys.executable, str(installed), "run", "--request", str(self.request), "--dry-run", "--idempotency-key", "known-key"], env={}, capture_output=True, text=True, check=False)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         result = json.loads(run.stdout)
-        self.assertEqual(result["payload"]["model"], "hy-3d-3.1")
+        self.assertEqual(result["payload"]["model"], "hy-3d-3.6")
         self.assertEqual(result["idempotency_key"], "known-key")
         self.assertEqual(result["url"], "https://api.icodeeasy.ai/v1/3d/generations")
 
@@ -175,11 +175,8 @@ class Model3DTaskTests(unittest.TestCase):
             ("hy-3d-component", {"model_url": "https://example.com/model.FBX?signature=sample"}),
             ("hy-3d-format", {**asset, "options": {"format": "GIF"}}),
             ("hy-3d-motion", {"prompt": "jump", "options": {"duration": 12}}),
-            ("hy-3d-retopology", {**asset, "options": {"face_level": "low", "polygon_type": "triangle"}}),
             ("hy-3d-rigging", {**source, "options": {"motion_type": 48}}),
-            ("hy-3d-texture", {**asset, "image_url": "https://example.com/ref.png",
-                               "options": {"pbr": True, "keep_uv": False}}),
-            ("hy-3d-uv", {"model_url": "https://example.com/cup.obj"}),
+            ("tripo-3d-texture", {**asset, "image_url": "https://example.com/ref.png"}),
         ]:
             with self.subTest(operation=operation), patch.object(cli, "request_json", side_effect=AssertionError):
                 payload = {"operation": operation, **fields}
@@ -207,12 +204,11 @@ class Model3DTaskTests(unittest.TestCase):
             ("hy-3d-motion", {**source, "prompt": "jump"}),
             ("hy-3d-motion", {"prompt": "jump", "options": {"duration": True}}),
             ("hy-3d-motion", {"prompt": "x" * 129}),
-            ("hy-3d-retopology", {**source, "options": {"motion_type": 1}}),
+            ("hy-3d-component", {**source, "options": {"motion_type": 1}}),
             ("hy-3d-rigging", {**source, "options": {"motion_type": 49}}),
-            ("hy-3d-texture", {**source, "image_url": "https://example.com/x", "options": {"pbr": 1}}),
-            ("hy-3d-texture", source),
-            ("hy-3d-uv", {"source_task_id": "../other"}),
-            ("hy-3d-uv", {**source, "model": "tripo-h3.5"}),
+            ("tripo-3d-texture", {**source, "image_url": "https://example.com/x", "options": {"pbr": 1}}),
+            ("hy-3d-rigging", {"source_task_id": "../other"}),
+            ("hy-3d-rigging", {**source, "model": "tripo-h3.5"}),
         ]:
             with self.subTest(operation=operation, fields=fields), patch.object(cli, "request_json", side_effect=AssertionError):
                 self.request.write_text(json.dumps({"operation": operation, **fields}))
@@ -227,7 +223,7 @@ class Model3DTaskTests(unittest.TestCase):
             for operation, endpoint, flag in [
                 ("tripo-3d-rigging-check", "rigging/check", "--confirm-check"),
                 ("tripo-3d-rigging", "rigging", "--confirm-paid"),
-                ("hy-3d-uv", "operations", "--confirm-paid"),
+                ("hy-3d-rigging", "operations", "--confirm-paid"),
             ]:
                 request = {"operation": operation, "source_task_id": "3d_completed"}
                 self.request.write_text(json.dumps(request))
@@ -270,51 +266,83 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(requests[0][2]["Content-Type"], "model/gltf-binary")
         self.assertEqual(requests[0][3], content)
 
-    def test_hy30_sketch_quote_and_create_use_one_image_and_optional_prompt(self):
-        image = self.root / "sketch.png"
+    def test_hy36_quote_and_submission_use_same_options_for_all_inputs(self):
+        image = self.root / "cup.png"
         image.write_bytes(PNG)
         encoded = base64.b64encode(PNG).decode("ascii")
-        settings = {"model": "hy-3d-3.0", "texture": False, "options": {"generate_type": "Sketch"}}
+        views = ("front", "back", "left", "right", "top", "bottom", "left_front", "right_front")
         with fake_api() as (root, requests, _):
-            for source, extra in [
-                ({"image_url": "https://example.com/cup.png"}, []),
-                ({"image_base64": encoded}, []),
-                ({}, ["--image-file", str(image)]),
+            for mode, source, extra in [
+                ("text", {"prompt": "Round ceramic cup"}, []),
+                ("image", {"image_url": "https://example.com/cup.png"}, []),
+                ("image", {"image_base64": encoded}, []),
+                ("image", {}, ["--image-file", str(image)]),
+                ("multiview", {"image_views": {v: f"https://example.com/{v}.png" for v in views}}, []),
             ]:
-                for description in ({}, {"prompt": "Round ceramic cup"}):
-                    with self.subTest(source=list(source), prompt=bool(description)):
-                        payload = {**settings, **source, **description}
+                for options in (None, {"generate_type": "Normal", "face_count": 2000000},
+                                {"generate_type": "Geometry", "face_count": 1000}, {"face_count": 12001}):
+                    with self.subTest(mode=mode, source=list(source), options=options):
+                        settings = {"model": "hy-3d-3.6", "texture": False}
+                        if options is not None:
+                            settings["options"] = options
+                        payload = {**settings, **source}
                         self.request.write_text(json.dumps(payload))
                         args = ["--request", str(self.request), *extra]
                         code, result, _ = invoke(["quote", *args], root=root)
                         self.assertEqual(code, 0, result)
-                        self.assertEqual(requests[-1][3], {**settings, "mode": "image"})
+                        self.assertEqual(requests[-1][1], "/v1/3d/quote")
+                        self.assertEqual(requests[-1][3], {**settings, "mode": mode})
                         code, result, _ = invoke(["create", *args, "--confirm-paid"], root=root)
                         self.assertEqual(code, 0, result)
                         expected = {**payload, "image_base64": encoded} if extra else payload
+                        self.assertEqual(requests[-1][1], "/v1/3d/generations")
                         self.assertEqual(requests[-1][3], expected)
 
-    def test_hy30_sketch_rejects_missing_or_multiple_images_and_limits_mixed_input(self):
-        sketch = {"model": "hy-3d-3.0", "options": {"generate_type": "Sketch"}}
+    def test_retired_hunyuan_models_and_operations_do_not_submit(self):
+        retired = [{"model": name, "prompt": "cup"} for name in ("hy-3d-3.0", "hy-3d-3.1", "hy-3d-express")]
+        retired.extend([
+            {"operation": "hy-3d-uv", "asset_id": "asset"},
+            {"operation": "hy-3d-texture", "asset_id": "asset", "image_url": "https://example.com/cup.png"},
+            {"operation": "hy-3d-retopology", "asset_id": "asset", "options": {"face_level": "low"}},
+        ])
+        with patch.object(cli, "request_json", side_effect=AssertionError("retired task reached network")):
+            for payload in retired:
+                with self.subTest(payload=payload):
+                    self.request.write_text(json.dumps(payload))
+                    for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):
+                        code, result, _ = invoke([*command, "--request", str(self.request)])
+                        self.assertEqual(code, 1, result)
+                        self.assertIn("is retired", result["error"]["message"])
+                        self.assertIn("poll", result["error"]["message"])
+
+    def test_hy36_rejects_unknown_modes_fields_invalid_faces_and_combined_inputs(self):
         url = "https://example.com/cup.png"
-        image = self.root / "sketch.png"
+        image = self.root / "cup.png"
         image.write_bytes(PNG)
-        for fields, extra in [
-            ({"prompt": "No image"}, []),
+        invalid = [
             ({"image_url": "  "}, []),
             ({"image_url": url, "prompt": ["cup"]}, []),
             ({"image_url": url, "prompt": "茶" * 1025}, []),
-            ({"image_views": {"front": url, "back": url}}, []),
-            ({"image_url": url, "image_views": {}}, []),
+            ({"image_views": {"front": url}}, []),
+            ({"image_views": {"left": url, "back": url}}, []),
+            ({"image_url": url, "image_views": {"front": url, "top": url}}, []),
             ({"image_url": url, "image_base64": "AAAA"}, []),
             ({"image_url": url}, ["--image-file", str(image)]),
-            ({"image_url": url, "prompt": "Too many", "options": {"generate_type": "Geometry"}}, []),
-            ({"image_url": url, "prompt": "Wrong model", "model": "hy-3d-3.1"}, []),
-        ]:
-            with self.subTest(fields=list(fields), file=bool(extra)):
-                self.request.write_text(json.dumps({**sketch, **fields}))
-                code, result, _ = invoke(["run", "--request", str(self.request), *extra, "--dry-run"])
-                self.assertEqual(code, 1, result)
+            ({"prompt": "cup"}, ["--image-file", str(image)]),
+            ({"image_url": url, "prompt": "cup", "options": {"generate_type": "Geometry"}}, []),
+        ]
+        invalid.extend(({"image_url": url, "options": options}, []) for options in [
+            {"generate_type": "Sketch"}, {"generate_type": "LowPoly"}, {"generate_type": "geometry"},
+            {"texture_quality": "4k"}, {"pbr": True}, {"face_limit": 2000}, {"polygon_type": "triangle"},
+            *({"face_count": value} for value in (999, 2000001, True, 1000.0, "1000")),
+        ])
+        with patch.object(cli, "request_json", side_effect=AssertionError("invalid request reached network")):
+            for fields, extra in invalid:
+                with self.subTest(fields=fields, file=bool(extra)):
+                    self.request.write_text(json.dumps({"model": "hy-3d-3.6", **fields}))
+                    for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):
+                        code, result, _ = invoke([*command, "--request", str(self.request), *extra])
+                        self.assertEqual(code, 1, result)
 
     def test_local_image_quote_preserves_options_and_omits_image_bytes(self):
         self.request.write_text(json.dumps({"model": "tripo-p2", "texture": True, "options": {"delight": True}}))
@@ -328,7 +356,7 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(requests[0][2]["Authorization"], "Bearer test-account-key")
 
     def test_multiview_quote_infers_mode(self):
-        self.request.write_text(json.dumps({"model": "hy-3d-3.1", "image_views": {"front": "https://example.com/front.png", "back": "https://example.com/back.png"}, "texture": False, "options": {"face_count": 50000}}))
+        self.request.write_text(json.dumps({"model": "hy-3d-3.6", "image_views": {"front": "https://example.com/front.png", "back": "https://example.com/back.png"}, "texture": False, "options": {"face_count": 50000}}))
         with fake_api() as (root, requests, _):
             code, _, _ = invoke(["quote", "--request", str(self.request)], root=root)
         self.assertEqual(code, 0)
@@ -336,14 +364,14 @@ class Model3DTaskTests(unittest.TestCase):
         self.assertEqual(requests[0][3]["options"], {"face_count": 50000})
 
     def test_local_image_dry_run_redacts_base64_and_validates_conflicts(self):
-        self.request.write_text('{"model":"hy-3d-express","texture":false}')
+        self.request.write_text('{"model":"hy-3d-3.6","texture":false}')
         image = self.root / "input.png"
         image.write_bytes(PNG)
         with patch.object(cli, "request_json", side_effect=AssertionError("no network")):
             code, result, _ = invoke(["create", "--request", str(self.request), "--image-file", str(image), "--dry-run"])
         self.assertEqual(code, 0)
         self.assertEqual(result["payload"]["image_base64"], "<base64 image>")
-        self.request.write_text('{"model":"hy-3d-express","prompt":"conflict"}')
+        self.request.write_text('{"model":"hy-3d-3.6","prompt":"conflict"}')
         code, result, _ = invoke(["create", "--request", str(self.request), "--image-file", str(image), "--dry-run"])
         self.assertEqual(code, 1)
         self.assertIn("another input", result["error"]["message"])
@@ -358,7 +386,7 @@ class Model3DTaskTests(unittest.TestCase):
         path.write_bytes(tiny)
         inline = "data:image/jpeg;base64," + base64.b64encode(tiny).decode()
         with patch.object(cli, "request_json", side_effect=AssertionError("no network")):
-            for model in ("hy-3d-express", "hy-3d-3.0", "hy-3d-3.1", "tripo-h3.1", "tripo-h3.5"):
+            for model in ("hy-3d-3.6", "tripo-h3.1", "tripo-h3.5"):
                 for fields, extra in (({"image_base64": inline}, []), ({}, ["--image-file", str(path)])):
                     self.request.write_text(json.dumps({"model": model, **fields}))
                     for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):
@@ -372,7 +400,7 @@ class Model3DTaskTests(unittest.TestCase):
                 cli.validate_image(tiny, model)
 
     def test_reference_dimensions_match_server_resize_and_pixel_limits(self):
-        for model, minimum, threshold in (("tripo-h3.5", 256, 10 << 20), ("hy-3d-3.1", 128, 8 << 20)):
+        for model, minimum, threshold in (("tripo-h3.5", 256, 10 << 20), ("hy-3d-3.6", 128, 8 << 20)):
             with self.subTest(model=model):
                 cli.validate_image_dimensions(model, minimum, 5000, threshold)
                 with self.assertRaises(ValueError):
@@ -383,7 +411,7 @@ class Model3DTaskTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "1536×92"):
                     cli.validate_image_dimensions(model, 5001, 300, threshold + 1)
         cli.validate_image_dimensions("tripo-p1", 8000, 5000, 100)
-        for model in ("tripo-p2", "tripo-h3.1", "hy-3d-express"):
+        for model in ("tripo-p2", "tripo-h3.1", "hy-3d-3.6"):
             with self.assertRaises(ValueError):
                 cli.validate_image_dimensions(model, 8001, 5000, 11 << 20)
 
@@ -395,8 +423,8 @@ class Model3DTaskTests(unittest.TestCase):
             {"options": {"quad": True, "face_limit": 25001}}, {"options": {"delight": True}},
             {"model": "tripo-h3.5", "options": {"quad": True}},
             {"model": "tripo-h3.1", "options": {"generate_parts": True, "quad": True}},
-            {"model": "hy-3d-3.0", "options": {"polygon_type": "quadrilateral"}},
-            {"model": "hy-3d-3.1", "texture": True},
+            {"model": "hy-3d-3.6", "options": {"polygon_type": "quadrilateral"}},
+            {"model": "hy-3d-3.6", "texture": True},
         ]
         for model in ("tripo-h3.1", "tripo-h3.5", "tripo-p1", "tripo-p2"):
             invalid.append({"model": model, "options": {"generate_type": "LowPoly", "polygon_type": "quadrilateral"}})
@@ -410,7 +438,7 @@ class Model3DTaskTests(unittest.TestCase):
             {"image_base64": base64.b64encode(PNG[:8]).decode()},
             {"image_views": {"front": url, "top": url}}, {"image_views": {"left": url, "back": url}},
             {"image_base64": "invalid"}, {"image_views": [url, url]},
-            {"image_views": {"front": url, "left": url}, "model": "hy-3d-express"},
+            {"image_views": {"front": url, "diagonal": url}, "model": "hy-3d-3.6"},
         ]
         with patch.object(cli, "request_json", side_effect=AssertionError):
             for payload in [*({**base, **v} for v in invalid), *({"model": "tripo-p2", **v} for v in images)]:
@@ -439,7 +467,7 @@ class Model3DTaskTests(unittest.TestCase):
             for request in (
                 '{"model":"tripo-h3.1","prompt":"cup","options":{"face_limit":null}}',
                 '{"model":"tripo-h3.1","prompt":"cup","texture":false,"texture":true}',
-                '{"operation":"hy-3d-uv","source_task_id":"3d_a","source_task_id":"3d_b"}',
+                '{"operation":"hy-3d-rigging","source_task_id":"3d_a","source_task_id":"3d_b"}',
             ):
                 self.request.write_text(request)
                 self.assertEqual(invoke(["create", "--request", str(self.request), "--confirm-paid"])[0], 1)
@@ -456,7 +484,7 @@ class Model3DTaskTests(unittest.TestCase):
 
     def test_eight_views_obey_generation_payload_limit_before_payment(self):
         views = ("front", "back", "left", "right", "top", "bottom", "left_front", "right_front")
-        payload = {"model": "hy-3d-3.1", "image_views": {
+        payload = {"model": "hy-3d-3.6", "image_views": {
             view: "https://example.com/?".ljust(8192, "x") for view in views}}
         over = len(json.dumps(payload).encode()) - (64 << 10)
         for delta in (0, 1):
@@ -477,7 +505,7 @@ class Model3DTaskTests(unittest.TestCase):
                 ({"model": "tripo-h3.1", "prompt": "cup"}, "fbx", "glb"),
                 ({"operation": "tripo-3d-rigging", **source, "out_format": "fbx"}, "glb", "fbx"),
                 ({"operation": "hy-3d-format", **source, "options": {"format": "MP4"}}, "glb", "mp4"),
-                ({"operation": "hy-3d-uv", **source}, "gif", "obj"),
+                ({"operation": "hy-3d-rigging", **source}, "gif", "obj"),
                 ({"operation": "tripo-3d-format", **source, "options": {"format": "obj"}}, "fbx", "zip"),
                 ({"operation": "tripo-3d-format", **source, "options": {"format": "gltf"}}, "obj", "glb"),
             ]:
@@ -614,7 +642,7 @@ class Model3DTaskTests(unittest.TestCase):
         with fake_api() as (root, requests, states):
             for payload in ({"model": "tripo-p2", "prompt": "cup"},
                             {"operation": "tripo-3d-rigging", "asset_id": "asset_a"},
-                            {"operation": "hy-3d-uv", "asset_id": "asset_a"}):
+                            {"operation": "hy-3d-rigging", "asset_id": "asset_a"}):
                 self.request.write_text(json.dumps(payload))
                 states[:] = ["completed"]
                 requests.clear()

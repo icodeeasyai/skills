@@ -146,6 +146,17 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(self.deliver('mesh.gltf', files)[0], 1)
         self.assertEqual(set(self.calls), {'mesh.gltf'})
 
+    def test_completed_hunyuan_tasks_remain_downloadable_after_retirement(self):
+        files = {'model.glb': make_glb()}
+        for model in ('hy-3d-3.0', 'hy-3d-3.1', 'hy-3d-express', 'hy-3d-texture', 'hy-3d-retopology', 'hy-3d-uv'):
+            with self.subTest(model=model):
+                self.calls.clear()
+                code, result = self.deliver('model.glb', files, operation=model, overwrite=True)
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result['model'], model)
+                self.assertEqual(self.calls, ['model.glb'])
+                self.assertEqual(Path(result['output']).read_bytes(), files['model.glb'])
+
     def test_legacy_hunyuan_component_saves_all_eight_unmarked_glbs(self):
         files = {f'part-{i}.glb': make_glb() for i in range(8)}
         for separator in ('%2F', '/'):

@@ -40,7 +40,7 @@ TRIPO_FORMATS = ("glb", "gltf", "fbx", "obj", "stl")
 OUTPUT_FORMATS = set(TRIPO_FORMATS) | {"zip", "3mf", "usdz", "mp4", "gif"}
 H_OPTIONS = {"face_limit", "geometry_quality", "enable_image_autofix", "texture_quality", "pbr", "generate_parts"}
 MODEL_OPTIONS = {
-    "hy-3d-express": set(), "hy-3d-3.1": {"face_count"}, "hy-3d-3.0": {"generate_type", "polygon_type"},
+    "hy-3d-3.6": {"generate_type", "face_count"},
     "tripo-p1": {"face_limit"}, "tripo-p2": {"face_limit", "quad", "delight"},
     "tripo-h3.1": H_OPTIONS | {"quad"}, "tripo-h3.5": H_OPTIONS | {"upscale"},
 }
@@ -49,9 +49,8 @@ SOURCE_FORMATS = {
     "tripo-3d-animation": (), "hy-3d-motion": (),
     "tripo-3d-format": TRIPO_FORMATS, "tripo-3d-texture": TRIPO_FORMATS,
     "tripo-3d-smartsegment": ("glb",), "hy-3d-component": ("fbx",),
-    "hy-3d-format": ("glb", "fbx", "zip"), "hy-3d-retopology": ("glb", "fbx", "obj"),
-    "hy-3d-rigging": ("glb", "fbx"), "hy-3d-texture": ("glb", "obj"),
-    "hy-3d-uv": ("glb", "fbx", "obj"),
+    "hy-3d-format": ("glb", "fbx", "zip"),
+    "hy-3d-rigging": ("glb", "fbx"),
 }
 ANIMATIONS = {
     "preset:" + name for name in (
@@ -65,9 +64,7 @@ OPERATION_OPTIONS = {
     "tripo-3d-format": {"format": ("gltf", "fbx", "usdz", "obj", "stl", "3mf")},
     "hy-3d-format": {"format": ("glb", "fbx", "obj", "stl", "usdz", "mp4", "gif")},
     "hy-3d-motion": {"duration": range(1, 13)},
-    "hy-3d-retopology": {"face_level": ("low", "medium", "high"), "polygon_type": ("triangle", "quadrilateral")},
     "hy-3d-rigging": {"motion_type": range(1, 49)},
-    "hy-3d-texture": {"pbr": bool, "keep_uv": bool},
 }
 RIG_OPTIONS = {
     "rig_type": ("biped", "quadruped", "hexapod", "octopod", "avian", "serpentine", "aquatic", "others"),
@@ -184,6 +181,8 @@ def request_json(url, key, timeout, *, payload=None, idempotency_key=None, max_p
 
 def validate_operation(payload):
     operation = payload["operation"]
+    if operation in ("hy-3d-retopology", "hy-3d-texture", "hy-3d-uv"):
+        raise ValueError(f"{operation} is retired. Use operations for current options or poll an existing task")
     if not isinstance(operation, str) or operation not in SOURCE_FORMATS:
         raise ValueError("unknown 3D operation")
     fields = {"operation", "model_url", "source_task_id", "asset_id"}
@@ -193,7 +192,7 @@ def validate_operation(payload):
         fields.add("options")
     if operation in ("tripo-3d-texture", "tripo-3d-smartsegment", "hy-3d-motion"):
         fields.add("prompt")
-    if operation in ("tripo-3d-texture", "hy-3d-texture"):
+    if operation == "tripo-3d-texture":
         fields.add("image_url")
     if payload.keys() - fields:
         raise ValueError(f"unsupported request fields for {operation}")
@@ -223,8 +222,8 @@ def validate_operation(payload):
                     raise ValueError(f"model_url for {operation} must end in one of {formats}")
     if len(payload.get("prompt", "")) > 4096:
         raise ValueError("prompt exceeds 4096 characters")
-    if operation.endswith("-texture") and not (payload.get("prompt") or payload.get("image_url")):
-        raise ValueError("texture requires an image_url or, for Tripo, a prompt")
+    if operation == "tripo-3d-texture" and not (payload.get("prompt") or payload.get("image_url")):
+        raise ValueError("Tripo texture requires an image_url or a prompt")
     options = payload.get("options", {})
     if not isinstance(options, dict):
         raise OperationError("options must be an object")
@@ -237,9 +236,7 @@ def validate_operation(payload):
             raise ValueError(f"options.{name} is required")
     for name, value in options.items():
         allowed = choices.get(name)
-        if allowed is bool:
-            valid = type(value) is bool
-        elif isinstance(allowed, range):
+        if isinstance(allowed, range):
             valid = type(value) is int and value in allowed
         elif allowed and isinstance(value, str):
             valid = (value if operation == RIG or name == "animation" else value.lower()) in allowed
@@ -258,16 +255,13 @@ def validate_options(model, mode, texture, options):
         raise ValueError("invalid texture setting for this model")
     if not isinstance(options, dict) or options.keys() - MODEL_OPTIONS[model]:
         raise ValueError(f"unsupported options for {model}")
-    if model == "hy-3d-express" and mode == "multiview":
-        raise ValueError("hy-3d-express does not support multiview")
-    if model == "hy-3d-3.0":
-        kind = options.get("generate_type", "Normal")
-        if kind not in ("Normal", "Geometry", "LowPoly", "Sketch"):
-            raise ValueError("invalid generate_type")
-        if "polygon_type" in options and (kind != "LowPoly" or options["polygon_type"] not in ("triangle", "quadrilateral")):
-            raise ValueError("polygon_type requires LowPoly and triangle or quadrilateral")
-    if "face_count" in options and (type(options["face_count"]) is not int or options["face_count"] not in (50000, 500000, 1000000, 1500000)):
-        raise ValueError("unsupported face_count")
+    if model == "hy-3d-3.6":
+        if options.get("generate_type", "Normal") not in ("Normal", "Geometry"):
+            raise ValueError("generate_type must be Normal or Geometry")
+        faces = options.get("face_count", 2000000)
+        if type(faces) is not int or not 1000 <= faces <= 2000000:
+            raise ValueError("face_count must be an integer from 1000 to 2000000")
+        return
     for name in ("quad", "delight", "pbr", "upscale", "enable_image_autofix", "generate_parts"):
         if name in options and type(options[name]) is not bool:
             raise ValueError(f"{name} must be a boolean")
@@ -396,13 +390,14 @@ def load_request(args):
         if isinstance(payload.get(field), str) and not payload[field].strip():
             del payload[field]
     model = payload["model"].strip()
+    if model in ("hy-3d-3.0", "hy-3d-3.1", "hy-3d-express"):
+        raise ValueError(f"{model} is retired. Quote hy-3d-3.6 for a new task or poll an existing task")
     options = payload.get("options", {})
-    sketch = model == "hy-3d-3.0" and isinstance(options, dict) and options.get("generate_type") == "Sketch"
     prompt = payload.get("prompt", "")
     if not isinstance(prompt, str) or len(prompt.strip()) > 1024:
         raise ValueError("prompt must be a string of at most 1024 characters")
     if args.image_file:
-        if any(field in payload for field in INPUTS if field != "prompt" or not sketch):
+        if any(field in payload for field in INPUTS):
             raise ValueError("--image-file requires a request without another input")
         image = Path(args.image_file)
         if image.stat().st_size > 60 * 1024 * 1024:
@@ -410,9 +405,7 @@ def load_request(args):
         content = image.read_bytes()
         validate_image(content, model)
         payload["image_base64"] = base64.b64encode(content).decode("ascii")
-    selected = [name for name in INPUTS if name in payload and not (sketch and name == "prompt")]
-    if sketch and selected not in (["image_url"], ["image_base64"]):
-        raise ValueError("Sketch requires one image_url, image_base64, or --image-file and an optional prompt")
+    selected = [name for name in INPUTS if name in payload]
     if len(selected) != 1:
         raise ValueError("provide exactly one of prompt, image_url, image_base64, or image_views")
     mode = {"prompt": "text", "image_views": "multiview"}.get(selected[0], "image")
@@ -422,7 +415,7 @@ def load_request(args):
     if mode == "multiview":
         views = payload["image_views"]
         allowed = {"front", "left", "right", "back"}
-        if model == "hy-3d-3.1":
+        if model == "hy-3d-3.6":
             allowed.update(("top", "bottom", "left_front", "right_front"))
         if not isinstance(views, dict) or len(views) < 2 or "front" not in views or views.keys() - allowed:
             raise ValueError("image_views requires front and at least one other supported view")

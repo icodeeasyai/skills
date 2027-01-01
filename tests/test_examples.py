@@ -42,27 +42,29 @@ class OfflineExamples(unittest.TestCase):
         self.assertEqual((video["duration"], audio["duration_seconds"]), (6, 6))
         self.assertEqual(audio["model"], "elevenlabs-sfx-v3")
         self.assertTrue(audio["loop"])
-        self.assertEqual(mesh["model"], "hy-3d-3.1")
-        self.assertFalse(mesh["texture"])
-        for task in (image, video, mesh):
-            self.assertIn("blue ceramic cup", task["prompt"])
-        self.assertNotIn("idempotency_key", mesh)
-
-    def test_sketch_uses_single_image_with_description(self):
-        self.assertEqual(self.preview("sketch"), {"sketch": {
-            "model": "hy-3d-3.0", "texture": False,
-            "options": {"generate_type": "Sketch"},
-            "image_url": "https://example.com/cup-sketch.png",
+        self.assertEqual(mesh, {
+            "model": "hy-3d-3.6", "texture": False,
             "prompt": "a blue ceramic cup with a round handle",
+        })
+        for task in (image, video):
+            self.assertIn(mesh["prompt"], task["prompt"])
+
+    def test_geometry_uses_only_one_reference_image(self):
+        self.assertEqual(self.preview("geometry"), {"geometry": {
+            "model": "hy-3d-3.6", "texture": False,
+            "options": {"generate_type": "Geometry", "face_count": 100000},
+            "image_url": "https://example.com/cup.png",
         }})
+
+    def test_geometry_tutorial_links(self):
         for filename, prefix in (("README.md", ""), ("README.en.md", "/en")):
             main = (ROOT / filename).read_text(encoding="utf-8")
             tutorial = (EXAMPLES / filename).read_text(encoding="utf-8")
-            self.assertIn(f"](examples/{filename}#sketch)", main)
-            self.assertIn("python3 examples/preview.py sketch", tutorial)
-            self.assertIn("## Sketch", tutorial)
-            self.assertIn("](../hunyuan-3d-3-0-icodeeasy/SKILL.md)", tutorial)
-            self.assertIn(f"](https://icodeeasy.ai{prefix}/docs/hy-3d-3-0/"
+            self.assertIn(f"](examples/{filename}#geometry)", main)
+            self.assertIn("python3 examples/preview.py geometry", tutorial)
+            self.assertIn("## Geometry", tutorial)
+            self.assertIn("](../hunyuan-3d-3-6-icodeeasy/SKILL.md)", tutorial)
+            self.assertIn(f"](https://icodeeasy.ai{prefix}/docs/hy-3d-3-6/"
                           "?utm_source=icodeeasy_skills&utm_medium=owned)", tutorial)
 
     def test_tripo_h35_examples_use_shared_runner(self):

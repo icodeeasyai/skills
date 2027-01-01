@@ -19,15 +19,17 @@ python3 examples/preview.py
 | `image` | [Image 2.6 Sunburst](../image26-sunburst-icodeeasy/SKILL.md) | `aspect_ratio` 为 `16:9`，单张 1K PNG |
 | `video` | [Seedance 2.5 Flash](../seedance-2-5-flash-icodeeasy/SKILL.md) | `ratio` 与封面一致，480p，`duration` 为 6，视频自带音轨，可在剪辑时混入下方的雨声 |
 | `audio` | [ElevenLabs Sound Effects v3](../elevenlabs-sfx-v3-icodeeasy/SKILL.md) | `duration_seconds` 与视频时长相同，`loop` 为真 |
-| `mesh` | [混元 3D 3.1](../hunyuan-3d-3-1-icodeeasy/SKILL.md) | `texture` 为假，提示词只描述杯子，排除桌面和窗户 |
+| `mesh` | [混元 3D 3.6](../hunyuan-3d-3-6-icodeeasy/SKILL.md) | 提示词只描述杯子。保持 `texture: false`，默认的 `Normal` 模式会生成 4K 贴图 |
 
-## Sketch
+## Geometry
 
 ```bash
-python3 examples/preview.py sketch
+python3 examples/preview.py geometry
 ```
 
-[混元 3D 3.0](../hunyuan-3d-3-0-icodeeasy/SKILL.md) 接受一张草图，可附加提示词。预览把示例地址与蓝陶杯的描述放在同一份请求里，不会下载图片。报价和提交前，把 `example.com` 占位地址换成自己草图的公网 HTTPS 地址。使用本地 PNG 或 JPEG 时，删除 `image_url`，在共享 3D 脚本的报价和生成命令中都加上 `--image-file`。按 [API 指南](https://icodeeasy.ai/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned)使用 `image` 模式报价。
+要从照片生成不带贴图的杯子模型，将 `options.generate_type` 设为 `Geometry`，保持 `texture: false`。示例只传一张图片，不传 `prompt`。目标面数 `options.face_count` 设为 100,000，可填 1,000 至 2,000,000 的整数，默认 2,000,000，调整面数不加价。
+
+预览不会下载图片。报价和提交前，把 `example.com` 占位地址换成自己图片的公网 HTTPS 地址。使用本地 PNG 或 JPEG 时，删除 `image_url`，在共享 3D 脚本的报价和生成命令中都加上 `--image-file`。按 [API 指南](https://icodeeasy.ai/docs/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned)使用 `image` 模式报价。
 
 ## 改成竖屏短片
 

@@ -14,9 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = "icodeeasy-3d-generations"
 MODELS = {
-    "hunyuan-3d-3-0-icodeeasy": "hy-3d-3.0",
-    "hunyuan-3d-3-1-icodeeasy": "hy-3d-3.1",
-    "hunyuan-3d-express-icodeeasy": "hy-3d-express",
+    "hunyuan-3d-3-6-icodeeasy": "hy-3d-3.6",
     "tripo-h3-1-icodeeasy": "tripo-h3.1",
     "tripo-h3-5-icodeeasy": "tripo-h3.5",
     "tripo-p1-icodeeasy": "tripo-p1",
@@ -40,10 +38,10 @@ class InstalledSkillTests(unittest.TestCase):
                 body = (installed / skill / "SKILL.md").read_text(encoding="utf-8")
                 self.assertIn(f"name: {skill}\n", body)
                 samples = re.findall(r"```json\n(.*?)\n```", body, re.DOTALL)
-                self.assertEqual(len(samples), 2 if model == "tripo-h3.5" else 1)
+                self.assertEqual(len(samples), 2 if model in ("tripo-h3.5", "hy-3d-3.6") else 1)
 
                 runner, args = self.preview_command(installed, body)
-                filename = "cup" if model == "hy-3d-3.0" else model.replace(".", "-")
+                filename = model.replace(".", "-")
                 request = project / "out/models" / f"{filename}.json"
                 self.assertEqual(project / args[args.index("--request") + 1], request)
                 self.assertEqual(project / args[args.index("--output") + 1], request.with_suffix(".glb"))
@@ -55,15 +53,19 @@ class InstalledSkillTests(unittest.TestCase):
                         expected = json.loads(sample)
                         self.assertEqual(expected["model"], model)
                         inputs.extend(field for field in ("prompt", "image_views") if field in expected)
-                        if model == "hy-3d-3.0":
-                            (project / "cup.png").write_bytes(PNG)
-                            self.assertEqual(expected["options"], {"generate_type": "Sketch"})
-                            self.assertTrue(expected["prompt"])
-                            expected["image_base64"] = "<base64 image>"
+                        if model == "hy-3d-3.6":
+                            self.assertIs(expected["texture"], False)
+                            self.assertEqual(expected["options"]["generate_type"],
+                                             "Normal" if "prompt" in expected else "Geometry")
                         self.check_preview(project, runner, args, expected)
                         self.assertFalse(request.with_suffix(".glb").exists())
-                if model == "tripo-h3.5":
+                if model in ("tripo-h3.5", "hy-3d-3.6"):
                     self.assertCountEqual(inputs, ["prompt", "image_views"])
+                if model == "hy-3d-3.6":
+                    (project / "reference.png").write_bytes(PNG)
+                    request.write_text(json.dumps({"model": model, "texture": False}), encoding="utf-8")
+                    self.check_preview(project, runner, [*args, "--image-file", "./reference.png"],
+                                       {"model": model, "texture": False, "image_base64": "<base64 image>"})
 
     def preview_command(self, installed, body):
         # Some blocks also contain a live quote command. Never execute the shell block.

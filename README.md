@@ -56,7 +56,7 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 
 [雨窗咖啡馆示例项目](examples/README.md)把同一只蓝陶杯用于图片、短片、雨声音效和 3D 道具。下载完整仓库后运行 `python3 examples/preview.py`，离线核对画幅和时长。另有三款语音模型的[试听、费用与耗时对比](https://icodeeasy.ai/docs/model-comparison/?utm_source=icodeeasy_skills&utm_medium=owned)，可离线复核同一段旁白的请求参数。
 
-用 `python3 examples/preview.py sketch` 离线预览[混元 3D 3.0 草图加提示词](examples/README.md#sketch)的请求。提交自己的图片前，可先查看[价格](https://icodeeasy.ai/models/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)和 [API 参数](https://icodeeasy.ai/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned)。
+用 `python3 examples/preview.py geometry` 离线预览[混元 3D 3.6 单图生成白模](examples/README.md#geometry)的请求。提交自己的图片前，可先查看[价格](https://icodeeasy.ai/models/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)和 [API 参数](https://icodeeasy.ai/docs/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned)。
 
 ## Skills
 
@@ -166,9 +166,7 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
 
 | 模型 | Skill |
 | --- | --- |
-| 混元 3D 3.1 | [hunyuan-3d-3-1-icodeeasy](hunyuan-3d-3-1-icodeeasy/SKILL.md) |
-| 混元 3D 3.0 | [hunyuan-3d-3-0-icodeeasy](hunyuan-3d-3-0-icodeeasy/SKILL.md) |
-| 混元 3D Express | [hunyuan-3d-express-icodeeasy](hunyuan-3d-express-icodeeasy/SKILL.md) |
+| 混元 3D 3.6 | [hunyuan-3d-3-6-icodeeasy](hunyuan-3d-3-6-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
 | Tripo H3.5 | [tripo-h3-5-icodeeasy](tripo-h3-5-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
@@ -205,7 +203,7 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
 | Seedance 1.5 Pro | [seedance-1-5-pro-icodeeasy](seedance-1-5-pro-icodeeasy/SKILL.md) |
 | MiniMax H3 视频 | [minimax-h3-icodeeasy](minimax-h3-icodeeasy/SKILL.md) |
 
-[通用 3D skill](icodeeasy-3d-generations/SKILL.md) 支持生成、报价、任务恢复，以及绑定骨骼、格式转换等 13 项后处理操作。[通用视频 skill](icodeeasy-video-generations/SKILL.md) 提供提交、轮询和下载脚本。使用参考素材时，请先核对模型接受[公网地址还是已上传的素材 ID](icodeeasy-video-generations/references/api.md#reference-media)。
+[通用 3D skill](icodeeasy-3d-generations/SKILL.md) 支持生成、报价、任务恢复，以及绑定骨骼、格式转换等 10 项后处理操作。[通用视频 skill](icodeeasy-video-generations/SKILL.md) 提供提交、轮询和下载脚本。使用参考素材时，请先核对模型接受[公网地址还是已上传的素材 ID](icodeeasy-video-generations/references/api.md#reference-media)。
 
 下面的命令安装或更新各模型入口及其共用脚本。
 
@@ -227,7 +225,7 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
          wan3-0-video-icodeeasy kling-v4-5-preview-icodeeasy happywan-icodeeasy \
          happywan-prime-icodeeasy pixverse-v7-icodeeasy tripo-h3-1-icodeeasy \
          tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
-         hunyuan-3d-3-1-icodeeasy hunyuan-3d-3-0-icodeeasy hunyuan-3d-express-icodeeasy
+         hunyuan-3d-3-6-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -240,6 +238,8 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
 )
 ```
 
+混元 3D 3.0、3.1、Express 以及混元单独的贴图、重拓扑、UV 展开操作已下架。新建生成任务请用 3.6，已有任务可用原任务 ID 或幂等键[查询和下载](icodeeasy-3d-generations/SKILL.md#恢复原任务)。更新后，可将旧的 `hunyuan-3d-3-0-icodeeasy`、`hunyuan-3d-3-1-icodeeasy` 和 `hunyuan-3d-express-icodeeasy` 目录移出安装目录，重启客户端即可隐藏旧入口。
+
 Kling Video O1、Kling 2.6 和 Kling 2.6 Motion Control 已下架。已有任务可用原任务 ID [查询和下载](icodeeasy-video-generations/references/api.md#recover-a-task)。更新后，可从安装目录下的 `kling-video-o1-icodeeasy`、`kling-v2-6-icodeeasy` 和 `kling-v2-6-motion-control-icodeeasy` 目录移除各自的 `SKILL.md`，重启客户端即可隐藏旧入口。
 
 升级后，若已安装旧的品牌入口，可从所选安装目录下的 `hunyuan-3d-icodeeasy`、`tripo-3d-icodeeasy`、`seedance-icodeeasy` 目录移除各自的 `SKILL.md`。重启客户端后，使用上表中的模型入口。
@@ -250,7 +250,7 @@ Kling Video O1、Kling 2.6 和 Kling 2.6 Motion Control 已下架。已有任务
 export ICODEEASY_API_KEY="<your-api-key>"
 ```
 
-例如 `$hunyuan-3d-3-1-icodeeasy 生成一个低模陶杯并保存为 GLB`，或 `$seedance-2-5-flash-icodeeasy 生成一段 6 秒的湖面晨雾视频`。实际创建任务会产生付费调用，获得授权后使用 `--confirm-paid`。可以先用 `--dry-run` 检查请求，3D 任务还可以用 `quote` 查询当前报价。
+例如 `$hunyuan-3d-3-6-icodeeasy 生成一个带纹理的蓝色陶杯并保存为 GLB`，或 `$seedance-2-5-flash-icodeeasy 生成一段 6 秒的湖面晨雾视频`。实际创建任务会产生付费调用，获得授权后使用 `--confirm-paid`。可以先用 `--dry-run` 检查请求，3D 任务还可以用 `quote` 查询当前报价。
 
 3D 付费任务请先为每笔购买保存唯一的幂等键，并将 `max_price_rmb` 设为获批的正数报价上限。执行 `create` 或 `run` 时同时传 `--confirm-paid --max-price-rmb "$max_price_rmb" --idempotency-key "$task_key"`。遇到 `409 price_changed`，确认本次购买未受理后再重新查价并取得授权。
 

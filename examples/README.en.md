@@ -19,15 +19,17 @@ Each field in the output contains a request body. Check these defaults before pl
 | `image` | [Image 2.6 Sunburst](../image26-sunburst-icodeeasy/SKILL.md) | One 1K PNG with `aspect_ratio` set to `16:9` |
 | `video` | [Seedance 2.5 Flash](../seedance-2-5-flash-icodeeasy/SKILL.md) | Same `ratio` as the still, 480p, `duration` of 6 and built-in audio. Mix in the rain effect below when editing |
 | `audio` | [ElevenLabs Sound Effects v3](../elevenlabs-sfx-v3-icodeeasy/SKILL.md) | `duration_seconds` matches the shot and `loop` is true |
-| `mesh` | [Hunyuan 3D 3.1](../hunyuan-3d-3-1-icodeeasy/SKILL.md) | `texture` is false and the prompt describes only the cup, leaving out the table and window |
+| `mesh` | [Hunyuan 3D 3.6](../hunyuan-3d-3-6-icodeeasy/SKILL.md) | The prompt describes only the cup. Keep `texture: false`. The default `Normal` mode produces 4K textures |
 
-## Sketch
+## Geometry
 
 ```bash
-python3 examples/preview.py sketch
+python3 examples/preview.py geometry
 ```
 
-[Hunyuan 3D 3.0](../hunyuan-3d-3-0-icodeeasy/SKILL.md) uses one sketch and an optional prompt. The preview pairs a sample URL with the cup description. It never downloads an image. Replace the `example.com` placeholder with a public HTTPS URL for your own sketch before quoting or submitting. For a local PNG or JPEG, remove `image_url` and pass `--image-file` to the shared 3D script for both steps. The [API guide](https://icodeeasy.ai/en/docs/hy-3d-3-0/?utm_source=icodeeasy_skills&utm_medium=owned) explains how to quote this request in `image` mode.
+To make an untextured mesh from a photo, set `options.generate_type` to `Geometry` and keep `texture: false`. This example uses one image and omits `prompt`. It sets `options.face_count` to 100,000. You can target any integer from 1,000 to 2,000,000 faces at no extra charge. The default is 2,000,000.
+
+The preview never downloads an image. Replace the `example.com` placeholder with a public HTTPS URL for your own photo before quoting or submitting. For a local PNG or JPEG, remove `image_url` and pass `--image-file` to the shared 3D script for both steps. The [API guide](https://icodeeasy.ai/en/docs/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned) explains how to quote this request in `image` mode.
 
 ## Reframe for a vertical clip
 

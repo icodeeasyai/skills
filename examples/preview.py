@@ -35,7 +35,7 @@ def image(variant, ratio):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["all", "image", "video", "audio", "mesh", "sketch", "compare"],
+    parser.add_argument("task", choices=["all", "image", "video", "audio", "mesh", "geometry", "compare"],
                         nargs="?", default="all")
     parser.add_argument("--seconds", type=int, choices=range(4, 31), default=6, metavar="4–30")
     parser.add_argument("--ratio", choices=["16:9", "9:16", "1:1"], default="16:9")
@@ -62,13 +62,14 @@ def main():
     if args.task in ("all", "mesh"):
         scene["mesh"] = dry_run(
             "icodeeasy-3d-generations/scripts/model3d_task.py", "run", "--request", "-",
-            request={"model": "hy-3d-3.1", "prompt": SUBJECT, "texture": False},
+            request={"model": "hy-3d-3.6", "prompt": SUBJECT, "texture": False},
         )
-    if args.task == "sketch":
-        scene["sketch"] = dry_run(
+    if args.task == "geometry":
+        scene["geometry"] = dry_run(
             "icodeeasy-3d-generations/scripts/model3d_task.py", "run", "--request", "-",
-            request={"model": "hy-3d-3.0", "texture": False, "options": {"generate_type": "Sketch"},
-                     "image_url": "https://example.com/cup-sketch.png", "prompt": SUBJECT},
+            request={"model": "hy-3d-3.6", "texture": False,
+                     "options": {"generate_type": "Geometry", "face_count": 100000},
+                     "image_url": "https://example.com/cup.png"},
         )
     print(json.dumps(scene, indent=2, ensure_ascii=False))
 

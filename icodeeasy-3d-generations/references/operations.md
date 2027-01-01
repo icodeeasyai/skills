@@ -4,7 +4,7 @@
 
 除文生动作和 Tripo 动画外，模型来源三选一。
 
-- `source_task_id` 引用本账户已完成的 3D 任务。普通后处理优先使用符合要求的独立主件，否则从同一任务中选择其他合格的完整模型。`keep_uv: true` 时请选保留 UV 的模型。Tripo 绑骨和检查要求任务主件为 GLB。
+- `source_task_id` 引用本账户已完成的 3D 任务。普通后处理优先使用符合要求的独立主件，否则从同一任务中选择其他合格的完整模型。Tripo 绑骨和检查要求任务主件为 GLB。
 - `model_url` 使用公开 HTTPS 直链，路径包含正确的文件扩展名。若要指定某件成品，请选符合目标操作要求、可独立使用的文件。Tripo 绑骨及检查的 GLB 直链文件建议不超过 150 MB。
 - `asset_id` 引用本账户上传的临时 GLB，仅限接受 GLB 的操作。只要有可用的绑骨、免费检查或支持 GLB 上传的后处理操作，就可以尝试上传。
 
@@ -24,7 +24,7 @@
 把下面的 JSON 保存为 `./out/models/operation.json`，替换示例文件地址。
 
 ```json
-{"operation":"hy-3d-retopology","model_url":"https://example.com/model.glb","options":{"face_level":"low","polygon_type":"triangle"}}
+{"operation":"hy-3d-format","model_url":"https://example.com/model.glb","options":{"format":"fbx"}}
 ```
 
 ```bash
@@ -76,7 +76,4 @@ python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py run \
 | `hy-3d-component` | FBX | 自动拆分部件 |
 | `hy-3d-format` | GLB、FBX、ZIP | `format` 必填，可选 GLB、FBX、OBJ、STL、USDZ、MP4、GIF |
 | `hy-3d-motion` | 只传文字，无模型来源 | `prompt` 必填，最多 128 字符，可设整数 `duration` 为 1–12 秒，输出 FBX |
-| `hy-3d-retopology` | GLB、FBX、OBJ | `face_level` 可选 `low`、`medium`、`high`，`polygon_type` 可选 `triangle`、`quadrilateral` |
 | `hy-3d-rigging` | GLB、FBX | `motion_type` 可选 1–48 的整数 |
-| `hy-3d-texture` | GLB、OBJ | 必填 `image_url`，可设布尔值 `pbr` 与 `keep_uv` |
-| `hy-3d-uv` | GLB、FBX、OBJ | 展开 UV |

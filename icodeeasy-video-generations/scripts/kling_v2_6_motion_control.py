@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Create or run a Kling 2.6 Motion Control video task."""
+"""Replace the old motion command when updating an existing installation."""
 
 from __future__ import annotations
 
-from _video_common import MotionModelSpec, run_motion_model
-
-
-MODEL_SPEC = MotionModelSpec(canonical_id="kling-v2-6-motion-control")
+from kling_v2_6 import report_retirement
 
 
 def main(argv: list[str] | None = None) -> int:
-    return run_motion_model(MODEL_SPEC, argv)
+    return report_retirement("Kling 2.6 Motion Control", argv)
 
 
 if __name__ == "__main__":

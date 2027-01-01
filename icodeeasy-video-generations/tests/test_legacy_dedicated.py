@@ -18,12 +18,10 @@ class DedicatedVideoExamples(unittest.TestCase):
     def test_documented_cli_selects_model_and_inputs(self):
         for model, roles in (
             ("grok-imagine-1.5-video", [None]),
-            ("kling-v2-6", ["first_frame", "last_frame"]),
             ("kling-3.0-turbo", ["first_frame"]),
             ("kling-v3", []),
             ("kling-v3-omni", [None, None]),
             ("kling-video-o1", ["first_frame", "last_frame"]),
-            ("kling-v2-6-motion-control", ["reference_image", "reference_video"]),
             ("kling-v3-motion-control", ["reference_image", "reference_video"]),
         ):
             with self.subTest(model=model), tempfile.TemporaryDirectory() as directory:

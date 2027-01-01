@@ -413,31 +413,6 @@
             "max_reference_images": 0,
             "form": "standard"
         },
-        "kling_v2_6.py": {
-            "canonical_id": "kling-v2-6",
-            "resolution_choices": [
-                "720p",
-                "1080p"
-            ],
-            "default_resolution": "720p",
-            "ratio_choices": [
-                "16:9",
-                "9:16",
-                "1:1"
-            ],
-            "default_ratio": "9:16",
-            "duration_choices": [
-                5,
-                10
-            ],
-            "default_duration": 5,
-            "supports_audio": true,
-            "default_audio": false,
-            "supports_first_frame": true,
-            "supports_last_frame": true,
-            "max_reference_images": 0,
-            "form": "standard"
-        },
         "kling_v3_0_turbo.py": {
             "canonical_id": "kling-3.0-turbo",
             "resolution_choices": [
@@ -572,21 +547,6 @@
             "supports_last_frame": true,
             "max_reference_images": 0,
             "form": "standard"
-        },
-        "kling_v2_6_motion_control.py": {
-            "canonical_id": "kling-v2-6-motion-control",
-            "resolution_choices": [],
-            "default_resolution": null,
-            "ratio_choices": [],
-            "default_ratio": null,
-            "duration_choices": [],
-            "default_duration": null,
-            "supports_audio": false,
-            "default_audio": null,
-            "supports_first_frame": false,
-            "supports_last_frame": false,
-            "max_reference_images": 0,
-            "form": "motion"
         },
         "kling_v3_motion_control.py": {
             "canonical_id": "kling-v3-motion-control",

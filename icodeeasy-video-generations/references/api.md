@@ -19,8 +19,6 @@ Run the selected script with `--help` for its exact model-specific flags, limits
 | Grok Imagine 1.5 Video | `python3 scripts/grok_imagine_1_5_video.py` |
 | HappyWan Prime | `python3 scripts/happywan_prime.py` |
 | HappyWan | `python3 scripts/happywan.py` |
-| Kling 2.6 Motion Control | `python3 scripts/kling_v2_6_motion_control.py` |
-| Kling 2.6 | `python3 scripts/kling_v2_6.py` |
 | Kling 3.0 Turbo | `python3 scripts/kling_v3_0_turbo.py` |
 | Kling 4 | `python3 scripts/kling_v4.py` |
 | Kling 4.0 Flash | `python3 scripts/kling_v4_flash.py` |
@@ -74,14 +72,15 @@ Use the response's `id` with the model command, for example `--first-frame vasse
 
 ## Recover a task
 
-For a task that already exists, use the model-independent lifecycle tool.
+Use the original task ID with the model-independent commands below. Kling 2.6 and Kling 2.6 Motion Control are retired. You can still poll and download existing tasks for both models.
 
 ```bash
 mkdir -p ./out
 python3 scripts/video_task.py poll TASK_ID --wait
 python3 scripts/video_task.py download TASK_ID --output ./out/video.mp4
-python3 scripts/video_task.py delete TASK_ID
 ```
+
+Use `python3 scripts/video_task.py delete TASK_ID` only when the user explicitly requests deletion.
 
 Creation uses `POST /v1/videos/generations`. Existing tasks use `GET /v1/videos/tasks/{id}`, `GET /v1/videos/tasks/{id}/content`, and `DELETE /v1/videos/tasks/{id}`. The API's `status_url` and `content_url` identify those canonical paths. Keep the API base and the opaque task ID; do not derive polling URLs from the creation path.
 

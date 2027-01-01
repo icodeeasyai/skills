@@ -29,8 +29,6 @@ EXPECTED_MODEL_SCRIPTS = (
     "grok_imagine_1_5_video.py",
     "happywan.py",
     "happywan_prime.py",
-    "kling_v2_6.py",
-    "kling_v2_6_motion_control.py",
     "kling_v3.py",
     "kling_v3_0_turbo.py",
     "kling_v3_motion_control.py",

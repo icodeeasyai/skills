@@ -25,7 +25,10 @@ Each field in the output contains a request body. Check these defaults before pl
 
 ```bash
 python3 examples/preview.py geometry
+python3 examples/preview.py geometry --flash
 ```
+
+The first command uses Hunyuan 3D 3.6. The second keeps the same input and options and selects [Hunyuan 3D 3.6 Flash](../hunyuan-3d-3-6-flash-icodeeasy/SKILL.md). To preview a textured model from text with Flash, run `python3 examples/preview.py mesh --flash`. Use the [Flash API guide](https://icodeeasy.ai/en/docs/hy-3d-3-6-flash/?utm_source=icodeeasy_skills&utm_medium=owned) to quote `hy-3d-3.6-flash` separately.
 
 To make an untextured mesh from a photo, set `options.generate_type` to `Geometry` and keep `texture: false`. This example uses one image and omits `prompt`. It sets `options.face_count` to 100,000. You can target any integer from 1,000 to 2,000,000 faces at no extra charge. The default is 2,000,000.
 

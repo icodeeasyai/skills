@@ -56,16 +56,26 @@ class OfflineExamples(unittest.TestCase):
             "image_url": "https://example.com/cup.png",
         }})
 
+    def test_flash_changes_only_the_3d_model(self):
+        for task in ("mesh", "geometry"):
+            with self.subTest(task=task):
+                expected = self.preview(task)
+                self.assertEqual(expected[task]["model"], "hy-3d-3.6")
+                expected[task]["model"] = "hy-3d-3.6-flash"
+                self.assertEqual(self.preview(task, "--flash"), expected)
+        self.assertIn("--flash", self.preview("image", "--flash", success=False))
+
     def test_geometry_tutorial_links(self):
         for filename, prefix in (("README.md", ""), ("README.en.md", "/en")):
             main = (ROOT / filename).read_text(encoding="utf-8")
             tutorial = (EXAMPLES / filename).read_text(encoding="utf-8")
             self.assertIn(f"](examples/{filename}#geometry)", main)
-            self.assertIn("python3 examples/preview.py geometry", tutorial)
+            self.assertIn("python3 examples/preview.py geometry --flash", tutorial)
             self.assertIn("## Geometry", tutorial)
-            self.assertIn("](../hunyuan-3d-3-6-icodeeasy/SKILL.md)", tutorial)
-            self.assertIn(f"](https://icodeeasy.ai{prefix}/docs/hy-3d-3-6/"
-                          "?utm_source=icodeeasy_skills&utm_medium=owned)", tutorial)
+            for suffix in ("", "-flash"):
+                self.assertIn(f"](../hunyuan-3d-3-6{suffix}-icodeeasy/SKILL.md)", tutorial)
+                self.assertIn(f"](https://icodeeasy.ai{prefix}/docs/hy-3d-3-6{suffix}/"
+                              "?utm_source=icodeeasy_skills&utm_medium=owned)", tutorial)
 
     def test_tripo_h35_examples_use_shared_runner(self):
         skill = ROOT / "tripo-h3-5-icodeeasy" / "SKILL.md"

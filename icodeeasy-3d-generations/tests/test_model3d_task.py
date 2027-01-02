@@ -19,9 +19,11 @@ import urllib.request
 import zipfile
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import product
 from pathlib import Path
 from unittest.mock import patch
 
+HUNYUAN_36 = ("hy-3d-3.6", "hy-3d-3.6-flash")
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "model3d_task.py"
 SPEC = importlib.util.spec_from_file_location("model3d_task", SCRIPT)
 cli = importlib.util.module_from_spec(SPEC)
@@ -272,17 +274,17 @@ class Model3DTaskTests(unittest.TestCase):
         encoded = base64.b64encode(PNG).decode("ascii")
         views = ("front", "back", "left", "right", "top", "bottom", "left_front", "right_front")
         with fake_api() as (root, requests, _):
-            for mode, source, extra in [
+            for model, (mode, source, extra) in product(HUNYUAN_36, [
                 ("text", {"prompt": "Round ceramic cup"}, []),
                 ("image", {"image_url": "https://example.com/cup.png"}, []),
                 ("image", {"image_base64": encoded}, []),
                 ("image", {}, ["--image-file", str(image)]),
                 ("multiview", {"image_views": {v: f"https://example.com/{v}.png" for v in views}}, []),
-            ]:
+            ]):
                 for options in (None, {"generate_type": "Normal", "face_count": 2000000},
                                 {"generate_type": "Geometry", "face_count": 1000}, {"face_count": 12001}):
-                    with self.subTest(mode=mode, source=list(source), options=options):
-                        settings = {"model": "hy-3d-3.6", "texture": False}
+                    with self.subTest(model=model, mode=mode, source=list(source), options=options):
+                        settings = {"model": model, "texture": False}
                         if options is not None:
                             settings["options"] = options
                         payload = {**settings, **source}
@@ -297,6 +299,27 @@ class Model3DTaskTests(unittest.TestCase):
                         expected = {**payload, "image_base64": encoded} if extra else payload
                         self.assertEqual(requests[-1][1], "/v1/3d/generations")
                         self.assertEqual(requests[-1][3], expected)
+
+    def test_hy36_flash_preserves_exact_budget_and_never_retries_an_uncertain_purchase(self):
+        payload = {"model": "hy-3d-3.6-flash", "texture": False, "prompt": "Round ceramic cup"}
+        self.request.write_text(json.dumps(payload))
+        args = ["run", "--request", str(self.request), "--max-price-rmb", "3.168",
+                "--idempotency-key", "flash-cup"]
+        with patch.object(cli, "request_json", side_effect=AssertionError("unexpected request")):
+            self.assertEqual(invoke(args)[0], 1)
+            code, preview, _ = invoke([*args, "--dry-run"])
+            self.assertEqual(code, 0, preview)
+            self.assertEqual(preview["payload"], payload)
+            self.assertEqual(preview["max_price_rmb"], "3.168")
+        for status, name, action in ((409, "price_changed", "new quote"), (503, "submission_unknown", "lookup")):
+            failure = cli.OperationError("failed", status=status, detail={"error": {"code": name}})
+            with self.subTest(name=name), patch.object(cli, "request_json", side_effect=failure) as send:
+                code, result, _ = invoke([*args, "--confirm-paid"])
+                self.assertEqual((code, send.call_count), (1, 1))
+                self.assertEqual(send.call_args.kwargs["payload"], payload)
+                self.assertEqual(send.call_args.kwargs["max_price_rmb"], "3.168")
+                self.assertEqual(result["idempotency_key"], "flash-cup")
+                self.assertIn(action, result["recovery_action"])
 
     def test_retired_hunyuan_models_and_operations_do_not_submit(self):
         retired = [{"model": name, "prompt": "cup"} for name in ("hy-3d-3.0", "hy-3d-3.1", "hy-3d-express")]
@@ -320,7 +343,10 @@ class Model3DTaskTests(unittest.TestCase):
         image = self.root / "cup.png"
         image.write_bytes(PNG)
         invalid = [
+            ({}, []),
             ({"image_url": "  "}, []),
+            ({"image_url": url, "texture": True}, []),
+            ({"image_views": {"front": url, "diagonal": url}}, []),
             ({"image_url": url, "prompt": ["cup"]}, []),
             ({"image_url": url, "prompt": "茶" * 1025}, []),
             ({"image_views": {"front": url}}, []),
@@ -337,9 +363,9 @@ class Model3DTaskTests(unittest.TestCase):
             *({"face_count": value} for value in (999, 2000001, True, 1000.0, "1000")),
         ])
         with patch.object(cli, "request_json", side_effect=AssertionError("invalid request reached network")):
-            for fields, extra in invalid:
-                with self.subTest(fields=fields, file=bool(extra)):
-                    self.request.write_text(json.dumps({"model": "hy-3d-3.6", **fields}))
+            for model, (fields, extra) in product(HUNYUAN_36, invalid):
+                with self.subTest(model=model, fields=fields, file=bool(extra)):
+                    self.request.write_text(json.dumps({"model": model, **fields}))
                     for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):
                         code, result, _ = invoke([*command, "--request", str(self.request), *extra])
                         self.assertEqual(code, 1, result)
@@ -386,7 +412,7 @@ class Model3DTaskTests(unittest.TestCase):
         path.write_bytes(tiny)
         inline = "data:image/jpeg;base64," + base64.b64encode(tiny).decode()
         with patch.object(cli, "request_json", side_effect=AssertionError("no network")):
-            for model in ("hy-3d-3.6", "tripo-h3.1", "tripo-h3.5"):
+            for model in (*HUNYUAN_36, "tripo-h3.1", "tripo-h3.5"):
                 for fields, extra in (({"image_base64": inline}, []), ({}, ["--image-file", str(path)])):
                     self.request.write_text(json.dumps({"model": model, **fields}))
                     for command in (["quote"], ["create", "--confirm-paid"], ["run", "--dry-run"]):

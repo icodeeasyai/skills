@@ -25,7 +25,10 @@ python3 examples/preview.py
 
 ```bash
 python3 examples/preview.py geometry
+python3 examples/preview.py geometry --flash
 ```
+
+第一条使用混元 3D 3.6，第二条保留相同的输入和参数，改用[混元 3D 3.6 Flash](../hunyuan-3d-3-6-flash-icodeeasy/SKILL.md)。用 `python3 examples/preview.py mesh --flash` 可预览 Flash 文生带贴图模型的请求。请按 [Flash API 指南](https://icodeeasy.ai/docs/hy-3d-3-6-flash/?utm_source=icodeeasy_skills&utm_medium=owned)单独查询 `hy-3d-3.6-flash` 的报价。
 
 要从照片生成不带贴图的杯子模型，将 `options.generate_type` 设为 `Geometry`，保持 `texture: false`。示例只传一张图片，不传 `prompt`。目标面数 `options.face_count` 设为 100,000，可填 1,000 至 2,000,000 的整数，默认 2,000,000，调整面数不加价。
 

@@ -39,8 +39,9 @@ RIG = "tripo-3d-rigging"
 TRIPO_FORMATS = ("glb", "gltf", "fbx", "obj", "stl")
 OUTPUT_FORMATS = set(TRIPO_FORMATS) | {"zip", "3mf", "usdz", "mp4", "gif"}
 H_OPTIONS = {"face_limit", "geometry_quality", "enable_image_autofix", "texture_quality", "pbr", "generate_parts"}
+HUNYUAN_36_MODELS = ("hy-3d-3.6", "hy-3d-3.6-flash")
 MODEL_OPTIONS = {
-    "hy-3d-3.6": {"generate_type", "face_count"},
+    **{model: {"generate_type", "face_count"} for model in HUNYUAN_36_MODELS},
     "tripo-p1": {"face_limit"}, "tripo-p2": {"face_limit", "quad", "delight"},
     "tripo-h3.1": H_OPTIONS | {"quad"}, "tripo-h3.5": H_OPTIONS | {"upscale"},
 }
@@ -255,7 +256,7 @@ def validate_options(model, mode, texture, options):
         raise ValueError("invalid texture setting for this model")
     if not isinstance(options, dict) or options.keys() - MODEL_OPTIONS[model]:
         raise ValueError(f"unsupported options for {model}")
-    if model == "hy-3d-3.6":
+    if model in HUNYUAN_36_MODELS:
         if options.get("generate_type", "Normal") not in ("Normal", "Geometry"):
             raise ValueError("generate_type must be Normal or Geometry")
         faces = options.get("face_count", 2000000)
@@ -415,7 +416,7 @@ def load_request(args):
     if mode == "multiview":
         views = payload["image_views"]
         allowed = {"front", "left", "right", "back"}
-        if model == "hy-3d-3.6":
+        if model in HUNYUAN_36_MODELS:
             allowed.update(("top", "bottom", "left_front", "right_front"))
         if not isinstance(views, dict) or len(views) < 2 or "front" not in views or views.keys() - allowed:
             raise ValueError("image_views requires front and at least one other supported view")

@@ -39,7 +39,11 @@ def main():
                         nargs="?", default="all")
     parser.add_argument("--seconds", type=int, choices=range(4, 31), default=6, metavar="4–30")
     parser.add_argument("--ratio", choices=["16:9", "9:16", "1:1"], default="16:9")
+    parser.add_argument("--flash", action="store_true", help="Use Hunyuan 3D 3.6 Flash for the 3D request")
     args = parser.parse_args()
+    if args.flash and args.task not in ("all", "mesh", "geometry"):
+        parser.error("--flash requires all, mesh or geometry")
+    mesh_model = "hy-3d-3.6-flash" if args.flash else "hy-3d-3.6"
     seconds = str(args.seconds)
     scene = {}
     if args.task == "compare":
@@ -62,12 +66,12 @@ def main():
     if args.task in ("all", "mesh"):
         scene["mesh"] = dry_run(
             "icodeeasy-3d-generations/scripts/model3d_task.py", "run", "--request", "-",
-            request={"model": "hy-3d-3.6", "prompt": SUBJECT, "texture": False},
+            request={"model": mesh_model, "prompt": SUBJECT, "texture": False},
         )
     if args.task == "geometry":
         scene["geometry"] = dry_run(
             "icodeeasy-3d-generations/scripts/model3d_task.py", "run", "--request", "-",
-            request={"model": "hy-3d-3.6", "texture": False,
+            request={"model": mesh_model, "texture": False,
                      "options": {"generate_type": "Geometry", "face_count": 100000},
                      "image_url": "https://example.com/cup.png"},
         )

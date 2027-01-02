@@ -21,7 +21,7 @@ description: Use for iCodeEasy 3D model discovery, quotes, task recovery, Tripo 
 
 远端图片请使用有效期足够长的链接，逐张确认可以访问。HTTP `400` 的错误信息可能指明出错视图，如 `image_views.top`。`invalid_reference_url` 请更新不可访问或过期的链接，`reference_image_too_large` 请将对应混元图片压缩到 8 MiB 以内，`invalid_reference_dimensions` 请调整图像尺寸。`invalid_reference_image` 请用完整可读的图片替换损坏文件。
 
-[混元 3D 3.6](../hunyuan-3d-3-6-icodeeasy/SKILL.md) 固定用 `texture: false`。选 `options.generate_type` 控制结果，默认 `Normal` 带 4K 纹理，`Geometry` 只生成几何模型。可选 `options.face_count` 为 1000–2000000 的整数，默认 2000000，面数不加价。
+[混元 3D 3.6](../hunyuan-3d-3-6-icodeeasy/SKILL.md)（`hy-3d-3.6`）和 [混元 3D 3.6 Flash](../hunyuan-3d-3-6-flash-icodeeasy/SKILL.md)（`hy-3d-3.6-flash`）分别报价，按指定型号提交。两者都固定用 `texture: false`。选 `options.generate_type` 控制结果，默认 `Normal` 带 4K 纹理，`Geometry` 只生成几何模型。可选 `options.face_count` 为 1000–2000000 的整数，默认 2000000，面数不加价。
 
 ```bash
 python3 /absolute/path/to/icodeeasy-3d-generations/scripts/model3d_task.py models

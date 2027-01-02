@@ -58,6 +58,8 @@ python3 elevenlabs-audio-icodeeasy/scripts/generate_audio.py --model elevenlabs-
 
 用 `python3 examples/preview.py geometry` 离线预览[混元 3D 3.6 单图生成白模](examples/README.md#geometry)的请求。提交自己的图片前，可先查看[价格](https://icodeeasy.ai/models/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)和 [API 参数](https://icodeeasy.ai/docs/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned)。
 
+用 `python3 examples/preview.py geometry --flash` 预览同一张图在混元 3D 3.6 Flash 上的请求。请单独核对 [Flash 价格](https://icodeeasy.ai/models/hy-3d-3-6-flash/?utm_source=icodeeasy_skills&utm_medium=owned#pricing)和 [Flash API 参数](https://icodeeasy.ai/docs/hy-3d-3-6-flash/?utm_source=icodeeasy_skills&utm_medium=owned)。
+
 ## Skills
 
 ### 图片生成
@@ -167,6 +169,7 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
 | 模型 | Skill |
 | --- | --- |
 | 混元 3D 3.6 | [hunyuan-3d-3-6-icodeeasy](hunyuan-3d-3-6-icodeeasy/SKILL.md) |
+| 混元 3D 3.6 Flash | [hunyuan-3d-3-6-flash-icodeeasy](hunyuan-3d-3-6-flash-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
 | Tripo H3.5 | [tripo-h3-5-icodeeasy](tripo-h3-5-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
@@ -225,7 +228,7 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
          wan3-0-video-icodeeasy kling-v4-5-preview-icodeeasy happywan-icodeeasy \
          happywan-prime-icodeeasy pixverse-v7-icodeeasy tripo-h3-1-icodeeasy \
          tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
-         hunyuan-3d-3-6-icodeeasy
+         hunyuan-3d-3-6-icodeeasy hunyuan-3d-3-6-flash-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -238,7 +241,7 @@ Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令�
 )
 ```
 
-混元 3D 3.0、3.1、Express 以及混元单独的贴图、重拓扑、UV 展开操作已下架。新建生成任务请用 3.6，已有任务可用原任务 ID 或幂等键[查询和下载](icodeeasy-3d-generations/SKILL.md#恢复原任务)。更新后，可将旧的 `hunyuan-3d-3-0-icodeeasy`、`hunyuan-3d-3-1-icodeeasy` 和 `hunyuan-3d-express-icodeeasy` 目录移出安装目录，重启客户端即可隐藏旧入口。
+混元 3D 3.0、3.1、Express 以及混元单独的贴图、重拓扑、UV 展开操作已下架。新建生成任务可用 3.6 或 3.6 Flash，已有任务可用原任务 ID 或幂等键[查询和下载](icodeeasy-3d-generations/SKILL.md#恢复原任务)。更新后，可将旧的 `hunyuan-3d-3-0-icodeeasy`、`hunyuan-3d-3-1-icodeeasy` 和 `hunyuan-3d-express-icodeeasy` 目录移出安装目录，重启客户端即可隐藏旧入口。
 
 Kling Video O1、Kling 2.6 和 Kling 2.6 Motion Control 已下架。已有任务可用原任务 ID [查询和下载](icodeeasy-video-generations/references/api.md#recover-a-task)。更新后，可从安装目录下的 `kling-video-o1-icodeeasy`、`kling-v2-6-icodeeasy` 和 `kling-v2-6-motion-control-icodeeasy` 目录移除各自的 `SKILL.md`，重启客户端即可隐藏旧入口。
 

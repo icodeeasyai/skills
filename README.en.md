@@ -58,6 +58,8 @@ Build a [rainy café scene](examples/README.en.md) with a still, a short video, 
 
 Preview [a Hunyuan 3D 3.6 Geometry request from one image](examples/README.en.md#geometry) offline with `python3 examples/preview.py geometry`. Check [pricing](https://icodeeasy.ai/en/models/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) and the [API reference](https://icodeeasy.ai/en/docs/hy-3d-3-6/?utm_source=icodeeasy_skills&utm_medium=owned) before submitting your own image.
 
+Run `python3 examples/preview.py geometry --flash` to preview the same request with Hunyuan 3D 3.6 Flash. Check [Flash pricing](https://icodeeasy.ai/en/models/hy-3d-3-6-flash/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) and the [Flash API reference](https://icodeeasy.ai/en/docs/hy-3d-3-6-flash/?utm_source=icodeeasy_skills&utm_medium=owned).
+
 ## Skills
 
 ### Image generation
@@ -167,6 +169,7 @@ New Seedance 2.x videos always include audio. Older commands using `--no-generat
 | Model | Skill |
 | --- | --- |
 | Hunyuan 3D 3.6 | [hunyuan-3d-3-6-icodeeasy](hunyuan-3d-3-6-icodeeasy/SKILL.md) |
+| Hunyuan 3D 3.6 Flash | [hunyuan-3d-3-6-flash-icodeeasy](hunyuan-3d-3-6-flash-icodeeasy/SKILL.md) |
 | Tripo H3.1 | [tripo-h3-1-icodeeasy](tripo-h3-1-icodeeasy/SKILL.md) |
 | Tripo H3.5 | [tripo-h3-5-icodeeasy](tripo-h3-5-icodeeasy/SKILL.md) |
 | Tripo P1 | [tripo-p1-icodeeasy](tripo-p1-icodeeasy/SKILL.md) |
@@ -225,7 +228,7 @@ Install or update the model skills and their shared scripts with the command bel
          wan3-0-video-icodeeasy kling-v4-5-preview-icodeeasy happywan-icodeeasy \
          happywan-prime-icodeeasy pixverse-v7-icodeeasy tripo-h3-1-icodeeasy \
          tripo-h3-5-icodeeasy tripo-p1-icodeeasy tripo-p2-icodeeasy \
-         hunyuan-3d-3-6-icodeeasy
+         hunyuan-3d-3-6-icodeeasy hunyuan-3d-3-6-flash-icodeeasy
   curl -fL https://github.com/icodeeasyai/skills/archive/refs/heads/main.tar.gz -o "$update_dir/skills.tar.gz" &&
   tar -xzf "$update_dir/skills.tar.gz" -C "$update_dir" || exit 1
   for skill_name do
@@ -238,7 +241,7 @@ Install or update the model skills and their shared scripts with the command bel
 )
 ```
 
-Hunyuan 3D 3.0, 3.1, Express and the separate Hunyuan texture, retopology and UV operations are retired. Use 3.6 for new generations. To [recover existing tasks](icodeeasy-3d-generations/SKILL.md#恢复原任务), use the original task ID or idempotency key. After updating, you can move the old `hunyuan-3d-3-0-icodeeasy`, `hunyuan-3d-3-1-icodeeasy` and `hunyuan-3d-express-icodeeasy` directories outside the installation directory and restart the client to hide those entries.
+Hunyuan 3D 3.0, 3.1, Express and the separate Hunyuan texture, retopology and UV operations are retired. Use 3.6 or 3.6 Flash for new generations. To [recover existing tasks](icodeeasy-3d-generations/SKILL.md#恢复原任务), use the original task ID or idempotency key. After updating, you can move the old `hunyuan-3d-3-0-icodeeasy`, `hunyuan-3d-3-1-icodeeasy` and `hunyuan-3d-express-icodeeasy` directories outside the installation directory and restart the client to hide those entries.
 
 Kling Video O1, Kling 2.6 and Kling 2.6 Motion Control are retired. Use the original task ID to [check status and download results](icodeeasy-video-generations/references/api.md#recover-a-task). After updating, remove just the `SKILL.md` files in `kling-video-o1-icodeeasy`, `kling-v2-6-icodeeasy` and `kling-v2-6-motion-control-icodeeasy` under your installation directory and restart your client to hide the old entries.
 

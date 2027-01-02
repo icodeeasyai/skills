@@ -21,4 +21,6 @@ python3 /absolute/path/to/icodeeasy-image-generations/scripts/generate_image25.p
 
 用户明确要求生成或编辑图片时提交请求。可加 `--dry-run` 离线预检。完成后展示本地图片的绝对路径，注明实际型号。等待或下载中断时用同一脚本的 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复任务。
 
+仅在用户明确要求 Pixel Snap 或像素网格校正时，用 Node.js 运行[本地脚本](../icodeeasy-image-generations/scripts/pixel_snap.mjs)，按[使用说明](../icodeeasy-image-generations/SKILL.md#pixel-snap)把现有或已下载的静态 PNG、JPEG 或 WebP 另存为新 PNG。保留原图，勿重复提交生图请求。
+
 [查看价格](https://icodeeasy.ai/models/gpt-image-2-5-flare/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-gpt-image-2-5-flare/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/gpt-image-2-5-flare/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

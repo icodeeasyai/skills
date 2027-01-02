@@ -45,4 +45,6 @@ V5 Curated 的编辑使用图生图，蒙版重绘当前不可用。
 
 详见 [模型 API 文档](https://icodeeasy.ai/docs/model-nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned)。
 
+仅在用户明确要求 Pixel Snap 或像素网格校正时，用 Node.js 运行[本地脚本](../icodeeasy-image-generations/scripts/pixel_snap.mjs)，按[使用说明](../icodeeasy-image-generations/SKILL.md#pixel-snap)把现有或已下载的静态 PNG、JPEG 或 WebP 另存为新 PNG。保留原图，勿重复提交生图请求。
+
 [四款 NovelAI 的差异与估价示例](https://icodeeasy.ai/docs/novelai/?utm_source=icodeeasy_skills&utm_medium=owned) · [查看价格](https://icodeeasy.ai/models/nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [在线试用](https://icodeeasy.ai/models/nai-diffusion-5-curated/?utm_source=icodeeasy_skills&utm_medium=owned#playground)

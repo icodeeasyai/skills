@@ -162,6 +162,21 @@ NovelAI 各 Skill 使用同一个 iCodeEasy API Key，变量为 `ICODEEASY_API_K
 
 [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) 是通用生图入口，未指定模型时使用 Image 2。指定 Image 2.5 或 2.6 而未指定变体时，默认使用对应版本的 Flare。
 
+#### 本地像素网格校正（Pixel Snap）
+
+所有静态图模型都支持这一步。可以直接说“用 Pixel Snap 对齐这张像素画的网格，保留原图”。已有图片时直接在本地处理，无需生成新图。普通生图默认不校正。
+
+上面的图片安装命令已包含[脚本和用法](icodeeasy-image-generations/SKILL.md#pixel-snap)。手动安装时请完整复制 `icodeeasy-image-generations` 目录。使用 Node.js 20 或更新版本，无需安装 npm 包、联网或提供密钥。将示例路径换成项目中的本地文件。
+
+```bash
+node "${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}/icodeeasy-image-generations/scripts/pixel_snap.mjs" \
+  ./out/images/source.png ./out/images/source-snap.png
+```
+
+支持静态 PNG、JPEG 和 WebP，文件上限为 100 MiB，每边 3–10000 像素，总像素不超过 18,000,000。8K 等超限图片先在本地缩小副本。静态 WebP 和带 EXIF 的 JPEG 会用本机已有的 ImageMagick (`magick`) 按显示方向转换。缺少该工具时，请先按正确方向另存为 PNG。
+
+结果写入新的 PNG，尺寸可能缩小。默认自动检测网格并使用 16 色。可追加 `--colors 32` 调整色数，或用 `--pixel-size 8` 指定每格占原图的 8 像素。
+
 ### 3D 生成与视频生成
 
 Seedance 2.x 新任务始终生成有声视频，按有声价计费。旧命令仍可传 `--no-generate-audio`，但不会关闭音轨。Seedance 1.5 Pro 仍可生成无声视频。

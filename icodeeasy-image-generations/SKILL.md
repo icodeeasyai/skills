@@ -1,6 +1,6 @@
 ---
 name: icodeeasy-image-generations
-description: Use when explicitly invoking $icodeeasy-image-generations, using the iCodeEasy Images API, or choosing among GPT Image, GPT Image 2.x Original, Gemini, Muse, HY Image, Qwen Image, Grok Imagine, MiniMax H3 Image, Midjourney, Seedream, and FLUX image models on iCodeEasy.
+description: Use when explicitly invoking $icodeeasy-image-generations, using the iCodeEasy Images API, or choosing among GPT Image, GPT Image 2.x Original, Gemini, Muse, HY Image, Qwen Image, Grok Imagine, MiniMax H3 Image, Midjourney, Seedream, and FLUX image models on iCodeEasy. Also use for offline Pixel Snap grid cleanup of local PNG, JPEG and WebP pixel art.
 ---
 
 # iCodeEasy Image Generations
@@ -64,5 +64,20 @@ python3 scripts/generate_image.py generate --model gpt-image-2.6-sunburst \
 用户明确要求通过本 skill 生成或编辑时，可调用付费 API。只询问模型、参数或价格时不发生成请求。认证依次读取 `OPENAI_API_KEY`、`ANTHROPIC_AUTH_TOKEN`，不要输出密钥。`--dry-run --json` 可在无密钥、无网络的情况下核对请求。
 
 默认保存到项目的 `out/images/`，展示本地绝对路径，并说明实际使用的模型。结果链接按持有即可访问的敏感信息处理。提交成功后若轮询超时或下载失败，用 `poll TASK_ID --wait --download-dir ./out/images --json` 恢复原任务。
+
+## Pixel Snap
+
+仅当用户明确要求 Pixel Snap、校正像素画网格或对齐像素格时运行。已有本地图片时直接处理。需要生图时，按指定模型完成生成和下载，再处理下载的静态图。保留原图，另存 PNG，并展示两个文件的绝对路径。普通生图和 GIF 跳过此步骤。
+
+使用 Node.js 20 或更高版本，将[脚本](scripts/pixel_snap.mjs)解析为绝对路径，在用户项目目录执行。随附的 [Sprite Fusion Pixel Snapper](scripts/vendor/spritefusion-pixel-snapper/README.md) 在本机运行，无需安装 npm 包、联网或配置密钥。
+
+```bash
+node /absolute/path/to/icodeeasy-image-generations/scripts/pixel_snap.mjs ./out/images/source.png ./out/images/source-snap.png
+```
+
+- 输入最大 100 MiB，每边 3–10000 像素，总像素不超过 18,000,000。8K 等超限图片先在本地缩小副本，保留原图。
+- 直接处理静态 PNG 和不含 EXIF 的 JPEG。处理静态 WebP 或带 EXIF 的 JPEG 时，脚本用本机已有的 ImageMagick (`magick`) 按显示方向转成 PNG。没有该工具时先在本地按正确方向另存为 PNG。跳过动画和多图 JPEG。
+- 默认自动检测网格，按 16 色处理。用 `--colors 32` 指定 1–256 的整数色数。已知原图中每格的像素宽度时可加 `--pixel-size 8`，取值从 1 到原图短边的一半。输出尺寸可能变小。
+- 输出文件必须是新路径。处理失败时保留原图，修正本地参数后重试。不要重新提交生图请求，也不要将这些选项写入 API 请求。
 
 [图片生成与编辑 API](https://icodeeasy.ai/docs/image-generation/?utm_source=icodeeasy_skills&utm_medium=owned) · [图片计费规格](https://icodeeasy.ai/pricing/?utm_source=icodeeasy_skills&utm_medium=owned)

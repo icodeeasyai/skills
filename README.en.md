@@ -162,6 +162,21 @@ For the NovelAI skills, set `ICODEEASY_API_KEY` to your iCodeEasy API key.
 
 The general [icodeeasy-image-generations](icodeeasy-image-generations/SKILL.md) skill defaults to Image 2 when you leave the model unspecified. If you ask for Image 2.5 or 2.6 without naming a variant, it uses Flare for that version.
 
+#### Local pixel art cleanup with Pixel Snap
+
+Every still image skill supports this optional step. Ask “Use Pixel Snap to align the grid in this pixel art and keep the original.” Existing images are processed locally. Ordinary image generation skips this step.
+
+The image installer above includes the [script and usage guide](icodeeasy-image-generations/SKILL.md#pixel-snap). For manual installation, copy the whole `icodeeasy-image-generations` directory. Use Node.js 20 or newer. No npm packages, network access or API key are required for cleanup. Replace the paths with files in your project.
+
+```bash
+node "${ICODEEASY_SKILLS_DIR:-$HOME/.codex/skills}/icodeeasy-image-generations/scripts/pixel_snap.mjs" \
+  ./out/images/source.png ./out/images/source-snap.png
+```
+
+Use a still PNG, JPEG or WebP up to 100 MiB, with 3–10000 pixels per side and at most 18,000,000 pixels in total. For larger images such as 8K, resize a copy locally first. WebP and JPEG files with EXIF use a local ImageMagick (`magick`) installation for automatic orientation and conversion. If unavailable, export a correctly oriented PNG first.
+
+Choose a new PNG filename for the result. The output may be smaller. Pixel Snap detects grid spacing automatically and uses 16 colors by default. Append `--colors 32` to change the palette size or `--pixel-size 8` for an eight-pixel grid in the source.
+
 ### 3D and video generation
 
 New Seedance 2.x videos always include audio. Older commands using `--no-generate-audio` still work and use the same rate as videos with audio. Seedance 1.5 Pro still supports silent video.

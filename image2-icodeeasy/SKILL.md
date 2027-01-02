@@ -51,4 +51,6 @@ python3 scripts/generate_image.py edit \
 
 参数、模型变体和恢复命令见 [API 参考](references/api.md)。
 
+仅在用户明确要求 Pixel Snap 或像素网格校正时，用 Node.js 运行[本地脚本](../icodeeasy-image-generations/scripts/pixel_snap.mjs)，按[使用说明](../icodeeasy-image-generations/SKILL.md#pixel-snap)把现有或已下载的静态 PNG、JPEG 或 WebP 另存为新 PNG。保留原图，勿重复提交生图请求。
+
 [查看价格](https://icodeeasy.ai/models/gpt-image-2/?utm_source=icodeeasy_skills&utm_medium=owned#pricing) · [API 参数](https://icodeeasy.ai/docs/model-gpt-image-2/?utm_source=icodeeasy_skills&utm_medium=owned) · [在线试用](https://icodeeasy.ai/models/gpt-image-2/?utm_source=icodeeasy_skills&utm_medium=owned#playground)
